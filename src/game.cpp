@@ -149,11 +149,6 @@ void Game::roundReset(){
     this->ball.setVelocityY(0.0f);
 
     if (DEBUG) Serial.println(F("round reset"));
-
-    // this moved to: ball collision with player
-    // if (this->settings.increaseSpeed){
-    //     this->ball.increaseVelocity({0.1, 0.0});
-    // }
 }
 
 void Game::draw(){
@@ -175,20 +170,31 @@ void Game::drawUI(){
 
     // draw gametime
     if (this->drawGameTime){
-        display.setCursor(58,2);
+        int charCount;
+        game_time >= 10 ? charCount = 2 : charCount = 1;
+
+        int x = (SCREEN_WIDTH / 2) - ((charSize_1.x * charCount) + 1) / 2;
+        int y = 2;
+        display.setTextSize(1);
+        display.setCursor(x, y);
         display.print(game_time);
     }
-
+    
+    // draw score
     if (this->settings.drawScore){
-        // TODO: shift score to the left when double digits
-        int textWidth = charSize_1.x;
-        int offset = 5;
-        int text_pos_y = 9;
+        int charCount1, charCount2;
+        int offset = 15;
+        int y = 8;
+        this->p1_score >= 10 ? charCount1 = 2 : charCount1 = 1;
+        this->p2_score >= 10 ? charCount2 = 2 : charCount2 = 1;
+        display.setTextSize(1);
 
-        display.setCursor((SCREEN_WIDTH / 2) - textWidth - offset, text_pos_y);
+        // print p1 score
+        display.setCursor(((SCREEN_WIDTH / 2) - ((charSize_1.x * charCount1) + 1) / 2) - offset, y);
         display.print(this->p1_score);
         
-        display.setCursor((SCREEN_WIDTH / 2) + textWidth + offset, text_pos_y);
+        // print p2 score
+        display.setCursor(((SCREEN_WIDTH / 2) - ((charSize_1.x * charCount2) + 1) / 2) + offset, y);
         display.print(this->p2_score);
     }
 }

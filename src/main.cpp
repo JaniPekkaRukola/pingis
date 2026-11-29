@@ -661,7 +661,6 @@ bool buttonPressCheck(uint8_t button, volatile bool &buttonPressed, volatile uns
 -   BUGFIX: eventually paddles will end up at the top. Reason: "newPosCounter" combined with bad sensor readings when paddle not above sensor 
 -   paddle velocity impro
 -   investigate: display's rows have small black padding with mega?
--   watchdog? <- is not strictly needed
 -   button 1 and 2 input switches are a mess
 -   move stuff to headers from main
 -   cleanup

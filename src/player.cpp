@@ -61,20 +61,6 @@ void Player::reset(){
 
 void Player::calculateVelocity(float currentDistInverted){
     // calculates approximated velocity fast without using timers
-    /*
-    float v = 0.0f;
-    for (int i = 0; i < velocitySampleCount; i++){
-        v += locationHistory[i];
-    }
-    v /= (float)velocitySampleCount;
-    // this->velocity = abs(v - locationHistory[0]);
-    this->velocity = v - locationHistory[0];
-    if (this->velocity == -0.0f) this->velocity = 0.0f; // prevent weird -0.0f value
-    
-    // Serial.println("P1 v[]: " + String(this->locationHistory[0]) + ", " + String(this->locationHistory[1]) + ", " + String(this->locationHistory[2]));
-    // Serial.println("vel = " + String(this->velocity));
-    // Serial.println();
-    */
    float oldest = this->locationHistory[this->velocitySampleCount - 1];
    float raw = (currentDistInverted - oldest) / (float)(this->velocitySampleCount - 1);
 
