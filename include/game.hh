@@ -6,26 +6,24 @@
 
 class Game{
     private:
+
         Player p1;
         Player p2;
-        Ball ball;
-
-        // int gameID; // useless?
-        int playerOffset = 5; // how much players are offset from the border
-
         int p1_score;
         int p2_score;
-
         int winScore = 25;  // game win score
-
-        // bool settingsLoaded = false;    // have settings been loaded succesfully from eeprom?
-        // bool statsLoaded = false;       // have stats    been loaded succesfully from eeprom?
+        int playerOffset = 5;   // how much players are offset from the border
+        
+        Ball ball;
+        int ballSize = 2;       // 2 = 2x2
+        float ballCollisionSpeedIncrease = 0.1; // if gameSettings.increaseSpeed, this is how much ball speed increases when colliding with a player
+        bool drawGameTime = true;
     
     public:
 
         struct gameSettings {
             float ballSpeed = 1.0f;     // yeah
-            bool increaseSpeed = true;  // ball increases speed with every goal
+            bool increaseSpeed = true;  // ball increases velocity.x with every player collision
             bool enableAudio = false;   // enables buzzer
             bool drawScore = false;     // draws score to the screen
         };
@@ -39,7 +37,7 @@ class Game{
         Game();
         ~Game();
             
-        bool gameActive;
+        bool gameActive = false;
         bool update();
         void draw();
         void drawUI();
@@ -56,7 +54,7 @@ class Game{
         bool askToResetStats = false;
         // bool resetGame();
         
-        bool settingsLoaded = false;
-        bool statsLoaded = false;
+        bool settingsLoaded = false;    // have settings been loaded succesfully from eeprom?
+        bool statsLoaded = false;       // have stats    been loaded succesfully from eeprom?
         void sendScoreUART(const char* event);
 };

@@ -23,7 +23,7 @@ Player::~Player(){}
 int Player::getPosX() { return this->pos.x; }
 int Player::getPosY() { return this->pos.y; }
 Hitbox Player::getHitbox() { return this->hitbox; }
-float Player::getVelocity(){ return this->velocity; }
+float Player::getVelocityF(){ return this->velocity; }
 void Player::setId(int id){ this->id = id; }
 
 void Player::setPosX(int x){
@@ -48,78 +48,6 @@ bool Player::setHeight(int h){
     this->hitbox.height = h;
     return true;
 }
-
-/*
-bool Player::update_old(){
-
-    // TODO: remove this
-    if (this->id == 2) return false;
-
-    // get distance
-    int dist = getDistance(this->sensor);
-
-    // Serial.println("Dist P1 = " + String(dist));
-    // Serial.println("Prev Dist P1 = " + String(this->previousDistance));
-
-    // check if distance is in accepted limits
-    // if (!acceptMovement(dist)){
-    //     Serial.println("acceptmovement returned false");
-        // Serial.println("previous dist = ")
-        // return false;
-    // }
-
-
-
-    // if (abs(dist - this->previousDistance) > this->maxMoveDelta){
-    if (locationHistory[0] == 0){
-        Serial.println("First round");
-    }
-    else if (abs(dist - locationHistory[0]) > this->maxMoveDelta){
-        Serial.println("moved too quickly, movement disregarded");
-        Serial.println("Dist = " + String(dist) + "  locathist[0] = " + String(locationHistory[0]));
-        Serial.println("velocity = " + String(this->velocity));
-        return false;
-    }
-    else if (dist > this->maxDistance){
-        Serial.println("distance too far, movement disregarded");
-        Serial.println("Dist = " + String(dist));
-        return false;
-    }
-
-
-
-    // invert distance (since [0,0] is topleft)
-    dist = SCREEN_HEIGHT - dist;
-
-    // out of bounds - top
-    if (dist < 0) dist = 0;
-    
-    // out of bounds - bottom
-    if (dist + this->hitbox.height > SCREEN_HEIGHT){
-        dist = SCREEN_HEIGHT - this->hitbox.height;
-    }
-
-    // set position
-    this->pos.y = dist;
-
-    // this->previousDistance = dist;
-
-    // TODO: make this better
-    // append locationhistory 
-    // appendArr(&this->locationHistory, dist);
-    locationHistory[2] = locationHistory[1];
-    locationHistory[1] = locationHistory[0];
-    locationHistory[0] = dist;
-
-    calculateVelocity();
-
-    // update hitbox
-    this->hitbox.x = this->pos.x;
-    this->hitbox.y = this->pos.y;
-
-    return true;
-}*/
-
 bool Player::draw(){
     drawRectHB(display, this->hitbox, WHITE);
     return true;
@@ -131,19 +59,40 @@ void Player::reset(){
     for (int i = 0; i < velocitySampleCount; i++){ this->locationHistory[i] = 0.0f; }
 }
 
-void Player::calculateVelocity(){
+void Player::calculateVelocity(float currentDistInverted){
     // calculates approximated velocity fast without using timers
+    /*
     float v = 0.0f;
     for (int i = 0; i < velocitySampleCount; i++){
         v += locationHistory[i];
     }
     v /= (float)velocitySampleCount;
-    this->velocity = abs(v - locationHistory[0]);
-    if (this->velocity <= 0) this->velocity = 0.0f; // prevent weird -0.0f value
+    // this->velocity = abs(v - locationHistory[0]);
+    this->velocity = v - locationHistory[0];
+    if (this->velocity == -0.0f) this->velocity = 0.0f; // prevent weird -0.0f value
     
     // Serial.println("P1 v[]: " + String(this->locationHistory[0]) + ", " + String(this->locationHistory[1]) + ", " + String(this->locationHistory[2]));
     // Serial.println("vel = " + String(this->velocity));
     // Serial.println();
+    */
+   float oldest = this->locationHistory[this->velocitySampleCount - 1];
+   float raw = (currentDistInverted - oldest) / (float)(this->velocitySampleCount - 1);
+
+    // jitterfix
+    const float lim = 0.34f;
+    if (raw > -lim && raw < lim){
+        raw = 0.0f;
+    }
+
+    this->velocity = raw;
+}
+
+void Player::printLocationHistory(){
+    Serial.print("LocationHistory[]: ");
+    for (int i = 0; i < this->velocitySampleCount; i++){
+        Serial.print(String(this->locationHistory[i]) + " | ");
+    }
+    Serial.println("");
 }
 
 void Player::update(){
@@ -151,16 +100,20 @@ void Player::update(){
     bool res = this->updateMovement();
 
     if (res != 0){
-        if (DEBUG) Serial.println("Player " + String(this->id) + " updateMovement() returned with id " + String(res));
+        // if (1) Serial.println("Player " + String(this->id) + " updateMovement() returned with id " + String(res));
+        // if (res == 3){ this->velocity = 0.0f; }
     }
 
     // update hitbox
     this->hitbox.x = this->pos.x;
     this->hitbox.y = this->pos.y;
 
-    // calculate velocity
-    calculateVelocity();
-    // Serial.println("Velocity = " + String(this->velocity));
+    // debug
+    // if (this->id == 1){
+    //     Serial.println("Velocity = " + String(this->velocity));
+    //     this->printLocationHistory();
+    //     Serial.println("");
+    // }
 }
 
 int Player::updateMovement(){
@@ -172,26 +125,27 @@ int Player::updateMovement(){
     int dist = getDistance(this->sensor);
 
     // validation
-    if (dist < this->minDistance || dist > this->maxDistance) { return 1; }
+    if (dist < this->minDistance) { return 1; }
+    if (dist > this->maxDistance) { return 2; }
 
     // map distance
-    map(dist, 0, 100, 0, 50);
+    // dist = map(dist, 0, 50, 0, 100);
 
     // invert (since [0,0] is topleft)
     float dist_inverted = SCREEN_HEIGHT - dist - this->paddleSize.y;
 
     // discard if too little movement
-    if (abs(dist_inverted - this->locationHistory[0]) < this->jitter){ return 2; }
+    if (abs(dist_inverted - this->locationHistory[0]) < this->jitter){ return 3; }
 
     // discard if too much movement
-    if (abs(dist_inverted - this->locationHistory[0] > this->maxMoveDelta && (firstRound == false))){
+    if (abs(dist_inverted - this->locationHistory[0] > this->maxMoveDelta) && (firstRound == false)){
         this->newPosCounter++;
         if (this->newPosCounter >= this->newPosCounterLimit){
             newPosCounter = 0;
-            Serial.println(F("new position assumed"));
+            if (DEBUG) Serial.println(F("new position assumed"));
             // and continue
         }
-        else{ return 3;  }
+        else{ return 4;  }
     }
 
     // out of bounds check
@@ -199,22 +153,19 @@ int Player::updateMovement(){
     if (dist_inverted > SCREEN_HEIGHT - this->paddleSize.y) dist_inverted = SCREEN_HEIGHT - this->paddleSize.y;
     
     // smooth and apply (smoothing almost unnoticeable)
-    float rate = 10.0f; // controls how fast smoothing is
+    float rate = 0.1f; // controls how fast smoothing is
     anim_float_to_target(&this->pos.y, dist_inverted, delta_t, rate);
     if (localDebug1) Serial.println("Dt = " + String(delta_t) + "    pos.y = " + String(this->pos.y) + "    dist_inverted = " + String(dist_inverted) + "    dist = " + String(dist));
-    if (localDebug1) Serial.println("history = " + String(this->locationHistory[0]) + " | " + String(this->locationHistory[1]) + " | "  + String(this->locationHistory[2]));
+    if (localDebug1) this->printLocationHistory();
     if (localDebug1) Serial.println("");
 
-    // update location history 
-    // TODO: fix this
-    this->locationHistory[5] = this->locationHistory[4];
-    this->locationHistory[4] = this->locationHistory[3];
-    this->locationHistory[3] = this->locationHistory[2];
-    this->locationHistory[2] = this->locationHistory[1];
-    this->locationHistory[1] = this->locationHistory[0];
-    this->locationHistory[0] = dist_inverted;
+    // calc velocity (before updating location history)
+    this->calculateVelocity(dist_inverted);
 
-    // Serial.println("dist = " + String(dist) + "   dist_inve = " + String(dist_inverted));
+    // update location history 
+    arrayAdd(this->locationHistory, this->velocitySampleCount, dist_inverted);
+
+    // if (this->id == 1) Serial.println("dist = " + String(dist) + "   dist_inve = " + String(dist_inverted));
 
     firstRound = false;
 

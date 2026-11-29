@@ -13,24 +13,20 @@ volatile uint8_t game_time = 60; // seconds
 volatile bool timeUp = false;
 
 Game::Game(){
-    this->gameActive = false;
-    this->settings.drawScore = true;
-    this->settings.increaseSpeed = true;
-    
     // player 1 init
+    this->p1.setId(1);
     this->p1.setPosX(this->playerOffset);
     this->p1.sensor = A0;
-    this->p1.setId(1);
     this->p1_score = 0;
     
     // player 2 init
+    this->p2.setId(2);
     this->p2.setPosX(SCREEN_WIDTH - this->playerOffset - this->p2.getHitbox().width);
     this->p2.sensor = A1;
-    this->p2.setId(2);
     this->p2_score = 0;
 
     // ball init
-    this->ball.setSize(2, 2);
+    this->ball.setSize(this->ballSize, this->ballSize);
     this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
 }
 
@@ -78,26 +74,7 @@ void Game::sendScoreUART(const char* event){
     Serial.println(this->p2_score);
 }
 
-// bool Game::setScore(int s){
-//     if (s < 0) return false;
-//     this->score = s;
-//     return true;
-// }
-
-// int Game::getScore(){
-//     return this->score;
-// }
-
 bool Game::update(){
-
-    // if (p1_score >= winScore){
-    //     gameActive = false;
-    //     return true;
-    // }
-    // if (p2_score >= winScore){
-    //     gameActive = false;
-    //     return true;
-    // }
 
     // update players
     this->p1.update();
@@ -106,16 +83,21 @@ bool Game::update(){
     // update ball
     this->ball.update();
 
+    float xIncrement; // how much ball velocity.x should increase when colliding with player
+    this->settings.increaseSpeed ? xIncrement = this->ballCollisionSpeedIncrease : xIncrement = 0.0f;
+
     // Collision
 
     // player 1 (going left)
     if (!this->ball.getDir().right){
         
         // check ball collision with player 1
-        if (checkCollision(this->p1)){
+        if (checkCollision(this->p1)){  // Collision with player 1
             if (this->settings.enableAudio) Buzzer::play(Buzzer::PADDLE);
             this->ball.setDirX(true);
-            // TODO: calculate new velocity for ball x and y
+
+            // calculate new velocity for ball
+            this->ball.calculateVelocity(this->p1.getVelocityF(), xIncrement);
         }
 
         // ball out of bounds (player 1 missed) -> player 2 scores
@@ -134,10 +116,12 @@ bool Game::update(){
     else{
 
         // check ball collision with player 2
-        if (checkCollision(this->p2)){
+        if (checkCollision(this->p2)){  // Collision with player 2
             if (this->settings.enableAudio) Buzzer::play(Buzzer::PADDLE);
             this->ball.setDirX(false);
-            // TODO: calculate new velocity for ball x and y
+
+            // calculate new velocity for ball
+            this->ball.calculateVelocity(this->p2.getVelocityF(), xIncrement);
         }
 
         // ball out of bounds (player 2 missed) -> player 1 scores
@@ -152,19 +136,24 @@ bool Game::update(){
         }
     }
 
+    // Serial.println("Player 1 velocity = " + String(this->p1.getVelocityF()));
+    // Serial.println("Player 2 velocity = " + String(this->p2.getVelocityF()));
+    // Serial.println("Ball     velocity = " + String(this->ball.getVelocity().x) + " , " + String(this->ball.getVelocity().y));
+    // Serial.println("");
+
     return true;
 }
 
 void Game::roundReset(){
     this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
+    this->ball.setVelocityY(0.0f);
 
     if (DEBUG) Serial.println(F("round reset"));
 
-    if (this->settings.increaseSpeed){
-        this->ball.increaseVelocity({0.1, 0.0});
-    }
-
-    // TODO: delay round start for like a second
+    // this moved to: ball collision with player
+    // if (this->settings.increaseSpeed){
+    //     this->ball.increaseVelocity({0.1, 0.0});
+    // }
 }
 
 void Game::draw(){
@@ -175,22 +164,23 @@ void Game::draw(){
     // draw ball
     ball.draw();
 
+    // draw ui
     this->drawUI();
-
 }
 
 void Game::drawUI(){
-    // display.drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, WHITE);
+    // draw top and bottom lines
     display.drawLine(0, 0, SCREEN_WIDTH, 0, WHITE);
     display.drawLine(0, SCREEN_HEIGHT - 1, SCREEN_WIDTH, SCREEN_HEIGHT - 1, WHITE);
 
-    display.setCursor(58,2);
-    display.print(game_time);
+    // draw gametime
+    if (this->drawGameTime){
+        display.setCursor(58,2);
+        display.print(game_time);
+    }
 
-    // if (this->drawScore){
     if (this->settings.drawScore){
         // TODO: shift score to the left when double digits
-        // TODO: make sure score is actually in the middle (is textwidth correct?)
         int textWidth = charSize_1.x;
         int offset = 5;
         int text_pos_y = 9;
@@ -206,23 +196,26 @@ void Game::drawUI(){
 bool Game::checkCollision(Player p){
 
     Hitbox paddle = p.getHitbox();
-    Vector2 pos = this->ball.getPos();
+    Vector2 ballPos = this->ball.getPos();
     Dir ballDir = this->ball.getDir();
+    int padding = 2;    // increased paddle width (paddle is wider behind its hitbox for better collision detection with high ball speeds)
 
 
-    if (pos.y >= paddle.y && pos.y <= (paddle.y + paddle.height)){
+    if (ballPos.y >= paddle.y && ballPos.y <= (paddle.y + paddle.height)){
         // y collision
         
+        // collision with player 2
         if (ballDir.right){
-            if (pos.x >= paddle.x && pos.x <= (paddle.x + paddle.width)){
+            if (ballPos.x >= paddle.x && ballPos.x <= (paddle.x + paddle.width + padding)){
                 if (DEBUG) Serial.println(F("Collision with p2"));
-                return true;    // x collision (going right)
+                return true;    // x collision (ball going right)
             }
         }
+        // collision with player 1
         else{
-            if (pos.x <= paddle.x && pos.x >= (paddle.x - paddle.width)){
+            if (ballPos.x <= paddle.x + paddle.width && ballPos.x >= paddle.x - padding){
                 if (DEBUG) Serial.println(F("Collision with p1"));
-                return true;    // x collision (going left)
+                return true;    // x collision (ball going left)
             }
         }
     }

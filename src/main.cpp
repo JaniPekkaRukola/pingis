@@ -56,6 +56,7 @@ volatile unsigned long button1PressTime = 0;
 volatile bool button2Pressed = false;
 volatile unsigned long button2PressTime = 0;
 const unsigned long DEBOUNCE_DELAY = 20;
+int buttonPressCount = 0;
 
 // delta t
 unsigned long prev_time = 0;
@@ -89,7 +90,6 @@ void drawSettings();
 void drawStats();
 void drawMenuBall();
 void drawTimeUP();
-// void centerTextAndPrint(Adafruit_SSD1306 display, const Printable& text, int textWidth, Vector2 charsize);
 bool buttonPressCheck(uint8_t button, volatile bool &buttonPressed, volatile unsigned long &buttonPressTime);
 
 #include "game.hh"
@@ -189,7 +189,7 @@ bool checkStatsSignature(){
 void loadStatsEEPROM(){
     if (checkStatsSignature()){
         EEPROM.get(DATA_ADDR_stats, game.stats);
-        // game.statsLoaded = true;
+        game.statsLoaded = true;
         Serial.println(F("Stats loaded succesfully from eeprom"));
         
         // sanity check
@@ -299,6 +299,7 @@ void loop(){
 
             default: { Serial.println(F("gui switch defaulted @button1Pressed")); }
         }
+        buttonPressCount++;
     }
 
     // BUTTON 2
@@ -316,7 +317,7 @@ void loop(){
             switch(settingsIndex) {
                 case 1: {
                     game.settings.ballSpeed += 0.5f;
-                    if (game.settings.ballSpeed > 4.0f) game.settings.ballSpeed = 1.0f;
+                    if (game.settings.ballSpeed > 4.0f) game.settings.ballSpeed = 0.5f;
                 } break;
 
                 case 2: {
@@ -350,9 +351,11 @@ void loop(){
                 }
             }
         }
+        buttonPressCount++;
     }
 
 
+    // ::MAINGUI
     switch(GUI){
         case (guiMenu):{
             drawMenu();
@@ -377,11 +380,11 @@ void loop(){
 
         case (guiTimeUP):{
             drawTimeUP();
-            display.display();
-
+            
             if (millis() - timeUPstart >= 3000) {
                 GUI = guiMenu;
             }
+            display.display();
         } break;
 
         case (guiSettings):{
@@ -394,9 +397,15 @@ void loop(){
             display.display();
         } break;
 
+        case (guiMax):{
+            bombo();
+            display.display();
+        } break;
+
         default: { Serial.println(F("Main Gui switch defaulted")); GUI = guiMenu; menuIndex = 1; }
     }
 
+    if (buttonPressCount >= 50){ GUI = guiMax; }
 }
 
 void initADC() {
@@ -448,10 +457,6 @@ int getDistance(uint8_t sensor){    // TODO: move this to a header file
 int getId(){   // TODO: move this to a header file
     return random();
 }
-
-
-
-
 
 void drawMenuBall(){
     // draws a bouncing ball over the menu
@@ -584,23 +589,35 @@ void drawStats(){
     // playtime
     y_pos += padding + charSize_1.y;
     display.setCursor(x_pos, y_pos);
-    // display.print("Playtime: ");
-    // display.print(game.stats.playtime);
-    display.print("Dist read: ");
+    display.print("Sensor read: ");
     display.print(game.stats.distanceReadTimes);
     
+    Vector2 buttonSize;
+
+    // back button
+    int charCount = 4;  // "back" = 4
+    buttonSize = {(charSize_1.x * charCount) + ((charCount - 1) * 1) + padding, charSize_1.y + padding};
+    y_pos += padding + charSize_1.y;
+    display.drawRect(x_pos, y_pos, buttonSize.x, buttonSize.y, WHITE);
+    display.setCursor(x_pos + padding, y_pos + padding / 2);
+    display.print("Back");
+    
+    // reset button
+    charCount = 5;  // "reset" = 5
+    buttonSize = {(charSize_1.x * charCount) + ((charCount - 1) * 1) + padding, charSize_1.y + padding};
+    x_pos = SCREEN_WIDTH - buttonSize.x;
+    display.drawRect(x_pos, y_pos, buttonSize.x, buttonSize.y, WHITE);
+    display.setCursor(x_pos + padding, y_pos + padding / 2);
+    display.print("Reset");
+
     if (game.askToResetStats){
         display.clearDisplay();
         display.setCursor(SCREEN_WIDTH / 2 - ((20 * charSize_1.x) / 2), SCREEN_HEIGHT / 2); // center text
         display.println("Press button 2 again");
-        // centerTextAndPrint(display, "Press button 2 again", 20, charSize_1);
         display.setCursor(SCREEN_WIDTH / 2 - ((14 * charSize_1.x) / 2), SCREEN_HEIGHT / 2 + charSize_1.y + padding);  // center text
         display.print("to reset stats");
     }
 }
-
-
-
 
 void drawTimeUP(){
     display.clearDisplay();
@@ -638,19 +655,13 @@ bool buttonPressCheck(uint8_t button, volatile bool &buttonPressed, volatile uns
     return false;
 }
 
-// void centerTextAndPrint(Adafruit_SSD1306 display, const Printable& text, int textWidth, Vector2 charsize) {
-//     display.setCursor((SCREEN_WIDTH / 2 - ((textWidth * charsize.x) / 2)), (SCREEN_HEIGHT / 2 - ((1 * charsize.y) / 2)));
-//     display.print(text);
-// }
-
 
 //TODO:
 /*
 -   BUGFIX: eventually paddles will end up at the top. Reason: "newPosCounter" combined with bad sensor readings when paddle not above sensor 
+-   paddle velocity impro
 -   investigate: display's rows have small black padding with mega?
 -   watchdog? <- is not strictly needed
--   ball friction
--   bugfix: ball should bounce back from the closest edge of the paddle (currently (atleast for p1) ball bounces back from the back edge when colliding)
 -   button 1 and 2 input switches are a mess
 -   move stuff to headers from main
 -   cleanup
