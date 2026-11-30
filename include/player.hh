@@ -42,6 +42,7 @@ class Player{
         int getPosY();
         float getVelocityF();
         Hitbox getHitbox();
+        int getID();
         
         void update();
         void draw();

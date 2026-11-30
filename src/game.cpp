@@ -59,9 +59,9 @@ void Game::startGame(){
     // increase counter
     this->stats.gamesPlayed++;
 
-    // activate game
-    this->gameActive = true;
-
+    // set gametime
+    this->game_time = this->settings.gameTime;
+    
     // start timer is game is not infinite
     if (!this->isGameInifnite()){
         this->startGameTimer();
@@ -73,6 +73,10 @@ void Game::startGame(){
 
     // send start to uart
     this->sendScoreUART("START");
+
+    // activate game
+    this->gameActive = true;
+
     if (DEBUG) Serial.println(F("Game starting"));
 }
 
@@ -196,7 +200,7 @@ void Game::drawUI(){
     // draw gametime
     if (this->drawGameTime){
         int charCount;  // how many characters in game_time variable (eg: 15 = 2, 9 = 1)
-        game_time >= 10 ? charCount = 2 : charCount = 1;
+        charCount = (game_time >= 100) ? 3 : (game_time >= 10) ? 2 : 1;
 
         int x = (SCREEN_WIDTH / 2) - ((charSize_1.x * charCount) + 1) / 2;
         int y = 2;
@@ -266,14 +270,14 @@ void Game::gameTimerInitialization() {
     OCR1A = 15624; // from output frequency formula
     TCCR1B |= (1 << WGM12) | (1 << CS10) | (1 << CS12); // CTC mode and 1024 prescaler
     SREG = old_sreg;
-};
+}
 
 void Game::startGameTimer() {
     uint8_t old_sreg = SREG;
     cli();
     TCNT1 = 0;
     // game_time = 60;
-    timeUp = false;
+    this->timeUp = false;
     TIFR1 = (1 << OCF1A); // clear interrupt flag (if there would be old one hanging)
     TIMSK1 = (1 << OCIE1A); // to compare interrupt
     SREG = old_sreg;
@@ -281,9 +285,14 @@ void Game::startGameTimer() {
 
 bool Game::isTimeUp(){ return timeUp; }
 void Game::setTimeUp(bool v) { this->timeUp = v; }
-void Game::addToGameTime(int v) { this->game_time += v; }
-int Game::getGameTime(){ return this->settings.gameTime; }
+void Game::decreaseGameTime() { this->game_time -= 1; }
+int Game::getGameTime(){ return this->game_time; }
 bool Game::isGameInifnite(){ return this->settings.infiniteGame; }
+int Game::getWinner(){
+    if (this->p1_score == this->p2_score){ return 0; }
+    if (this->p1_score > this->p2_score){ return this->p1.getID(); }
+    return this->p2.getID();
+}
 
 // ISR(TIMER1_COMPA_vect) {
 //     if (game.getGameTime() > 0) {

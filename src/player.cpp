@@ -25,6 +25,7 @@ int Player::getPosY() { return this->pos.y; }
 Hitbox Player::getHitbox() { return this->hitbox; }
 float Player::getVelocityF(){ return this->velocity; }
 void Player::setId(int id){ this->id = id; }
+int Player::getID(){ return this->id; }
 
 void Player::setPosX(int x){
     this->pos.x = x;

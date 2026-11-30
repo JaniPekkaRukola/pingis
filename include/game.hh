@@ -11,7 +11,7 @@ class Game{
         Player p2;
         int p1_score;
         int p2_score;
-        int winScore = 25;  // game win score
+        // int winScore = 25;  // game win score
         int playerOffset = 5;   // how much players are offset from the border
         
         Ball ball;
@@ -53,6 +53,7 @@ class Game{
         bool settingsLoaded = false;    // have settings been loaded succesfully from eeprom?
         bool statsLoaded = false;       // have stats    been loaded succesfully from eeprom?
         int gameTimeMax = 300;          // max possible game time (when game not infinite)
+        unsigned int endScreenDelay = 5000;      // how long "time up" screen stays up in ms. 1000ms = 1s
 
         Game();
         ~Game();
@@ -69,10 +70,12 @@ class Game{
         // timing
         void gameTimerInitialization();
         void startGameTimer();
-        void addToGameTime(int v);
+        // void addToGameTime(int v);
+        void decreaseGameTime();    // decrease game_time by 1
         bool isTimeUp();
         void setTimeUp(bool v);
         int getGameTime();
         bool isGameInifnite();
+        int getWinner();
 
 };

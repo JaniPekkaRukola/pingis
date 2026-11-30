@@ -4,7 +4,7 @@
 // Define
 // -------------------------------------------------
 
-#define DEBUG false
+#define DEBUG true
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
 #define WHITE SSD1306_WHITE

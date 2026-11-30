@@ -380,6 +380,7 @@ void loop(){
                 game.stopGame();
                 timeUPstart = millis();
                 GUI = guiTimeUP;
+                if (DEBUG) Serial.println("TIME UP");
                 break;
             }
             game.update();
@@ -391,7 +392,7 @@ void loop(){
         case (guiTimeUP):{
             drawTimeUP();
             
-            if (millis() - timeUPstart >= 3000) {
+            if (millis() - timeUPstart >= game.endScreenDelay){
                 GUI = guiMenu;
             }
             display.display();
@@ -592,8 +593,11 @@ void drawSettings(){
             display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
         display.setCursor(x_pos, y_pos);
         display.print("GameTime: ");
-        if (game.isGameInifnite()) { display.print("INFINITE"); }
-        else { display.print(game.settings.gameTime); }
+        if (!game.isGameInifnite()){
+            display.print(game.settings.gameTime);
+            display.print(" s");
+        }
+        else { display.print("INFINITE"); }
 
         // #6 paddle height
         y_pos += boxSize.y + padding;
@@ -690,11 +694,34 @@ void drawStats(){
 }
 
 void drawTimeUP(){
+    // settings
     display.clearDisplay();
     display.setTextColor(SSD1306_WHITE);
+    
+    // display "TIME UP!" text
     display.setTextSize(2);
-    display.setCursor((SCREEN_WIDTH / 2 - ((8 * charSize_2.x) / 2)), (SCREEN_HEIGHT / 2 - ((1 * charSize_2.y) / 2)));   // center text
-    display.print("TIME UP!");
+    int y = (SCREEN_HEIGHT / 2 - ((1 * charSize_2.y) / 2));
+    int charCount = 10;      // "GAME OVER!" = 10
+    display.setCursor((SCREEN_WIDTH / 2 - ((charCount * charSize_2.x) / 2)), y);   // center text
+    display.print("GAME OVER!");
+    
+    // display winner
+    display.setTextSize(1);
+    y += charSize_2.y * 2;
+
+    int id = game.getWinner();
+    if (id != 0){
+        charCount = 14;         // "Player X wins!" = 14
+        display.setCursor((SCREEN_WIDTH / 2 - ((charCount * charSize_1.x) / 2)), y);   // center text
+        display.print("Player ");
+        display.print(id);
+        display.print(" wins");
+    }
+    else{
+        charCount = 4;          // "Draw" = 4
+        display.setCursor((SCREEN_WIDTH / 2 - ((charCount * charSize_1.x) / 2)), y);   // center text
+        display.print("Draw");
+    }
 }
 
 // D2 pin ISR
@@ -727,12 +754,7 @@ bool buttonPressCheck(uint8_t button, volatile bool &buttonPressed, volatile uns
 
 ISR(TIMER1_COMPA_vect){
     int time = game.getGameTime();
-    time > 0 ? game.addToGameTime(-1) : game.setTimeUp(true);
-    // if (game_time > 0) {
-    //     game_time--;
-    // } else {
-    //     timeUp = true;
-    // }
+    time > 0 ? game.decreaseGameTime() : game.setTimeUp(true);
 }
 
 //TODO:
@@ -744,4 +766,5 @@ ISR(TIMER1_COMPA_vect){
 -   move stuff to headers from main
 -   cleanup
 -   comments
+-   TODO CHECK IF BALL SPEED AND OTHER SETTINGS ARE ACTUALLY APPLIED OR USED?
 */
