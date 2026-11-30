@@ -30,8 +30,6 @@ Game::Game(){
     this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
 
     this->game_time = this->settings.gameTime;
-
-
 }
 
 Game::~Game(){}
@@ -62,7 +60,7 @@ void Game::startGame(){
     // set gametime
     this->game_time = this->settings.gameTime;
     
-    // start timer is game is not infinite
+    // start timer if game is not infinite
     if (!this->isGameInifnite()){
         this->startGameTimer();
         this->drawGameTime = true;
@@ -211,7 +209,7 @@ void Game::drawUI(){
     
     // draw score
     if (this->settings.drawScore){
-        int charCount1, charCount2;     // how many characters in score variable (eg: 15 = 2, 9 = 1)
+        int charCount1, charCount2;     // how many digits in score variable (eg: 15 = 2, 9 = 1)
         int offset = 15;                // offset from center
         int y = 8;
         this->p1_score >= 10 ? charCount1 = 2 : charCount1 = 1;
@@ -233,8 +231,16 @@ bool Game::checkCollision(Player p){
     Hitbox paddle = p.getHitbox();
     Vector2 ballPos = this->ball.getPos();
     Dir ballDir = this->ball.getDir();
-    int padding = 2;    // increased paddle width (paddles hitbox extends behind it for better collision detection with high ball speeds)
 
+    // NOTES:
+    // this is a fix for ball going through players paddle at high speeds
+    // end ressult of value = 2 was: padding = 25.8 on a 90s game with 0-0 score.
+    // without this fix (eg: value = 0) the score was 31-33 on a 90s game 
+    // both games had player paddle width = SCREEN_WIDTH
+    float padding = 2;    // increased paddle width (paddles hitbox extends behind it for better collision detection with high ball speeds)
+    int value = 2;
+    padding += this->ball.getVelocity().x * value;  
+    // Serial.println("padding = " + String(padding) + "  ball v.x = " + String(this->ball.getVelocity().x));
 
     // y collision
     if (ballPos.y >= paddle.y && ballPos.y <= (paddle.y + paddle.height)){
@@ -293,17 +299,3 @@ int Game::getWinner(){
     if (this->p1_score > this->p2_score){ return this->p1.getID(); }
     return this->p2.getID();
 }
-
-// ISR(TIMER1_COMPA_vect) {
-//     if (game.getGameTime() > 0) {
-//         game.getGameTime()--;
-//     } else {
-//         timeUp = true;
-//     }
-//     // if (game_time > 0) {
-//     //     game_time--;
-//     // } else {
-//     //     timeUp = true;
-//     // }
-// }
-

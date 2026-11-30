@@ -333,7 +333,7 @@ void loop(){
 
                 case 6: {   // paddle height
                     game.settings.paddleHeight += 2;
-                    if (game.settings.paddleHeight >= SCREEN_HEIGHT / 2) game.settings.paddleHeight = 2;
+                    if (game.settings.paddleHeight > SCREEN_HEIGHT / 2) game.settings.paddleHeight = 2;
                 } break;
 
                 case 7: {   // enable easteregg
@@ -660,7 +660,7 @@ void drawStats(){
     display.print("Total goals:  ");
     display.print(game.stats.totalGoals);
 
-    // playtime
+    // sensor readings count
     y_pos += padding + charSize_1.y;
     display.setCursor(x_pos, y_pos);
     display.print("Sensor read:  ");
@@ -765,6 +765,5 @@ ISR(TIMER1_COMPA_vect){
 -   button 1 and 2 input switches are a mess
 -   move stuff to headers from main
 -   cleanup
--   comments
 -   TODO CHECK IF BALL SPEED AND OTHER SETTINGS ARE ACTUALLY APPLIED OR USED?
 */

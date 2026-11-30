@@ -88,11 +88,13 @@ Vector2 Ball::getVelocity(){ return this->velocity; }
 void Ball::calculateVelocity(float playerVelocity, float xIncrement){
     if (playerVelocity == 0.0f){
         this->velocity.y = 0.0f; //?
-        return;
+        // return;
+    }
+    else{
+        float lim = 4.0f;
+        this->velocity.y = (this->friction * playerVelocity);
+        this->velocity.y = constrain(this->velocity.y, -lim, lim);
     }
 
-    float lim = 4.0f;
-    this->velocity.y = (this->friction * playerVelocity);
-    this->velocity.y = constrain(this->velocity.y, -lim, lim);
     this->velocity.x += xIncrement;
 }

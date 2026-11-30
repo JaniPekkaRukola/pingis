@@ -22,19 +22,17 @@ class Game{
         volatile int game_time;     // seconds (set in the constructor, based on the value in settings)
         static const int defaultGameTime = 60;
         volatile bool timeUp = false;   // is gametime reached
-
-        const int defaultPaddleHeight = 15;
     
     public:
 
         // NOTE: if you change this struct, remember to change "SIGNATURE_settings" value too (eg: 0xABCE -> 0xASDA)
         struct gameSettings {
             float ballSpeed = 1.0f;     // yeah
-            bool increaseSpeed = true;  // ball increases velocity.x with every player collision
+            bool increaseSpeed = true;  // ball increases velocity.x with every player collision (velocity does NOT reset between rounds (goals). It does reset between games)
             bool enableAudio = false;   // enables buzzer
             bool drawScore = false;     // draws score to the screen
             int gameTime = defaultGameTime; // game time
-            int paddleHeight = 15;      // default value = 15
+            int paddleHeight = 16;      // default value = 16
             bool enableEasterEgg = false;
             bool infiniteGame = false;
         };
