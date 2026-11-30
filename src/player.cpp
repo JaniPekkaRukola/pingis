@@ -122,7 +122,7 @@ int Player::updateMovement(){
     }
 
     // out of bounds check
-    if (dist_inverted < 0) dist_inverted = 0;
+    if (dist_inverted < 1) dist_inverted = 1;
     if (dist_inverted > SCREEN_HEIGHT - this->paddleSize.y) dist_inverted = SCREEN_HEIGHT - this->paddleSize.y;
     
     // smooth and apply (smoothing almost unnoticeable)

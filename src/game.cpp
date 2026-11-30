@@ -9,8 +9,8 @@ extern void saveStatsEEPROM();
 extern void saveMatchEEPROM(int p1Score, int p2Score);
 
 // Game timer
-volatile uint8_t game_time = 60; // seconds
-volatile bool timeUp = false;
+// volatile uint8_t game_time = 60; // seconds
+// volatile bool timeUp = false;
 
 Game::Game(){
     // player 1 init
@@ -28,14 +28,26 @@ Game::Game(){
     // ball init
     this->ball.setSize(this->ballSize, this->ballSize);
     this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
+
+    this->game_time = this->settings.gameTime;
+
+
 }
 
 Game::~Game(){}
 
 void Game::startGame(){
+    
+    // zero score
     this->p1_score = 0;
     this->p2_score = 0;
+
+    // zero ball position
     this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
+    
+    // set player paddle heights
+    this->p1.setHeight(this->settings.paddleHeight);
+    this->p2.setHeight(this->settings.paddleHeight);
 
     // get random direction for ball
     uint8_t randomDir = random(0,2);
@@ -47,10 +59,17 @@ void Game::startGame(){
     // increase counter
     this->stats.gamesPlayed++;
 
+    // activate game
     this->gameActive = true;
 
-    // start timer
-    this->startGameTimer();
+    // start timer is game is not infinite
+    if (!this->isGameInifnite()){
+        this->startGameTimer();
+        this->drawGameTime = true;
+    }
+    else{
+        this->drawGameTime = false;
+    }
 
     // send start to uart
     this->sendScoreUART("START");
@@ -253,21 +272,29 @@ void Game::startGameTimer() {
     uint8_t old_sreg = SREG;
     cli();
     TCNT1 = 0;
-    game_time = 60;
+    // game_time = 60;
     timeUp = false;
     TIFR1 = (1 << OCF1A); // clear interrupt flag (if there would be old one hanging)
     TIMSK1 = (1 << OCIE1A); // to compare interrupt
     SREG = old_sreg;
 }
 
-bool Game::isTimeUp() {
-    return timeUp;
-}
+bool Game::isTimeUp(){ return timeUp; }
+void Game::setTimeUp(bool v) { this->timeUp = v; }
+void Game::addToGameTime(int v) { this->game_time += v; }
+int Game::getGameTime(){ return this->settings.gameTime; }
+bool Game::isGameInifnite(){ return this->settings.infiniteGame; }
 
-ISR(TIMER1_COMPA_vect) {
-    if (game_time > 0) {
-        game_time--;
-    } else {
-        timeUp = true;
-    }
-}
+// ISR(TIMER1_COMPA_vect) {
+//     if (game.getGameTime() > 0) {
+//         game.getGameTime()--;
+//     } else {
+//         timeUp = true;
+//     }
+//     // if (game_time > 0) {
+//     //     game_time--;
+//     // } else {
+//     //     timeUp = true;
+//     // }
+// }
+

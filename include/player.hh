@@ -25,7 +25,7 @@ class Player{
     public:
 
         uint8_t sensor;
-        Vector2 paddleSize = {2, 15};
+        Vector2 paddleSize = {2, 16};   // this is default paddle height and will get overwritten at @startgame
     
         Player();
         ~Player();

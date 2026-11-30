@@ -18,17 +18,29 @@ class Game{
         int ballSize = 2;       // 2 = 2x2
         float ballCollisionSpeedIncrease = 0.1; // if gameSettings.increaseSpeed, this is how much ball speed increases when colliding with a player
         bool drawGameTime = true;
+
+        volatile int game_time;     // seconds (set in the constructor, based on the value in settings)
+        static const int defaultGameTime = 60;
+        volatile bool timeUp = false;   // is gametime reached
+
+        const int defaultPaddleHeight = 15;
     
     public:
 
+        // NOTE: if you change this struct, remember to change "SIGNATURE_settings" value too (eg: 0xABCE -> 0xASDA)
         struct gameSettings {
             float ballSpeed = 1.0f;     // yeah
             bool increaseSpeed = true;  // ball increases velocity.x with every player collision
             bool enableAudio = false;   // enables buzzer
             bool drawScore = false;     // draws score to the screen
+            int gameTime = defaultGameTime; // game time
+            int paddleHeight = 15;      // default value = 15
+            bool enableEasterEgg = false;
+            bool infiniteGame = false;
         };
         gameSettings settings;
 
+        // NOTE: if you change this struct, remember to change "SIGNATURE_stats" value too (eg: 0xDCBA -> 0xASDA)
         struct gameStats {
             int gamesPlayed;
             int totalGoals;
@@ -40,6 +52,7 @@ class Game{
         bool askToResetStats = false;
         bool settingsLoaded = false;    // have settings been loaded succesfully from eeprom?
         bool statsLoaded = false;       // have stats    been loaded succesfully from eeprom?
+        int gameTimeMax = 300;          // max possible game time (when game not infinite)
 
         Game();
         ~Game();
@@ -56,5 +69,10 @@ class Game{
         // timing
         void gameTimerInitialization();
         void startGameTimer();
+        void addToGameTime(int v);
         bool isTimeUp();
+        void setTimeUp(bool v);
+        int getGameTime();
+        bool isGameInifnite();
+
 };

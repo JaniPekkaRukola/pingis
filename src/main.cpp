@@ -44,7 +44,6 @@ volatile bool button2Pressed = false;
 volatile unsigned long button1PressTime = 0;
 volatile unsigned long button2PressTime = 0;
 const unsigned long DEBOUNCE_DELAY = 20;
-int buttonPressCount = 0;
 
 // delta t
 unsigned long prev_time = 0;
@@ -61,8 +60,9 @@ enum guiState { //TODO: move this to "struct.hh"?
     guiMax          // not used
 };
 guiState GUI = guiMenu;
-int menuIndex = 1;      // menu gui index
-int settingsIndex = 1;  // settings gui index
+int menuIndex = 1;                  // menu gui index
+int settingsIndex = 1;              // settings gui index
+const int settingsIndexMax = 8;     // settings gui index max
 unsigned long timeUPstart = 0;
 
 
@@ -87,7 +87,7 @@ bool buttonPressCheck(uint8_t button, volatile bool &buttonPressed, volatile uns
 Game game;
 
 // EEPROM settings
-const uint16_t SIGNATURE_settings = 0xABCD;
+const uint16_t SIGNATURE_settings = 0xACAB;
 const int SIGNATURE_ADDR_settings = 0;
 const int DATA_ADDR_settings = SIGNATURE_ADDR_settings + 2;
 
@@ -276,7 +276,7 @@ void loop(){
 
             case (guiSettings):{
                 settingsIndex++;
-                if (settingsIndex > 4) settingsIndex = 1;
+                if (settingsIndex > settingsIndexMax) settingsIndex = 1;
             } break;
 
             case (guiStats):{
@@ -286,7 +286,7 @@ void loop(){
 
             default: { Serial.println(F("gui switch defaulted @button1Pressed")); }
         }
-        buttonPressCount++;
+        if (game.settings.enableEasterEgg && random(1,100) == 1) { GUI = guiMax; }
     }
 
     // BUTTON 2
@@ -302,21 +302,45 @@ void loop(){
             }
         } else if (GUI == guiSettings) {
             switch(settingsIndex) {
-                case 1: {
+                case 1: {   // ball increaseSpeed amount
                     game.settings.ballSpeed += 0.5f;
                     if (game.settings.ballSpeed > 4.0f) game.settings.ballSpeed = 0.5f;
                 } break;
 
-                case 2: {
+                case 2: {   // ball increaseSpeed (bool)
                     game.settings.increaseSpeed = !game.settings.increaseSpeed;
                 } break;
 
-                case 3: {
+                case 3: {   // audio
                     game.settings.enableAudio = !game.settings.enableAudio;
                     if (game.settings.enableAudio == 1) Buzzer::play(Buzzer::SETTING);
                 } break;
 
-                case 4: {
+                case 4: {   // drawScore
+                    game.settings.drawScore = !game.settings.drawScore;
+                } break;
+
+                case 5: {   // game time
+                    game.settings.gameTime += 30;
+                    if (game.settings.gameTime > game.gameTimeMax){
+                        game.settings.gameTime = 0;
+                    }
+
+                    if (game.settings.gameTime == 0){ game.settings.infiniteGame = true; }
+                    else { game.settings.infiniteGame = false; }
+                    
+                } break;
+
+                case 6: {   // paddle height
+                    game.settings.paddleHeight += 2;
+                    if (game.settings.paddleHeight >= SCREEN_HEIGHT / 2) game.settings.paddleHeight = 2;
+                } break;
+
+                case 7: {   // enable easteregg
+                    game.settings.enableEasterEgg = !game.settings.enableEasterEgg;
+                } break;
+
+                case settingsIndexMax: { // #8 apply
                     EEPROM.put(DATA_ADDR_settings, game.settings);
                     settingsIndex = 1;
                     GUI = guiMenu;
@@ -338,7 +362,6 @@ void loop(){
                 }
             }
         }
-        buttonPressCount++;
     }
 
 
@@ -391,8 +414,6 @@ void loop(){
 
         default: { Serial.println(F("Main Gui switch defaulted")); GUI = guiMenu; menuIndex = 1; }
     }
-
-    if (buttonPressCount >= 50){ GUI = guiMax; }
 }
 
 void initADC() {
@@ -509,45 +530,107 @@ void drawSettings(){
     display.print("Settings");
     display.drawLine(0, 14, SCREEN_WIDTH, 14, WHITE);
 
+    // calculate page
+    const float maxSettingsPerPage = 4;   // how many settings can be displayed at once
+    int page = ((settingsIndex - 1) / maxSettingsPerPage) + 1;
+
+    // draw page number
+    display.setCursor(SCREEN_WIDTH - (charSize_2.x), 0);
+    display.print(page);
+
+    // settings
     Vector2 boxSize = {8, 8};
     int padding = 4;
     int y_pos = 16;
     int x_pos = boxSize.x + padding;
     display.setTextSize(1);
 
-    // increase ball speed
-    (settingsIndex == 1) ?
-        display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
-        display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
-    display.setCursor(x_pos, y_pos);
-    display.print("Ball speed: ");
-    display.print(game.settings.ballSpeed);
+    // page 1
+    if (page == 1){
 
-    // ball's speed change after every round
-    y_pos += boxSize.y + padding;
-    (settingsIndex == 2) ?
-        display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
-        display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
-    display.setCursor(x_pos, y_pos);
-    display.print("Ball speed up: ");
-    display.print(game.settings.increaseSpeed ? "ON" : "OFF");
+        // #1 increase ball speed
+        (settingsIndex == 1) ?
+            display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
+            display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
+        display.setCursor(x_pos, y_pos);
+        display.print("Ball speed: ");
+        display.print(game.settings.ballSpeed);
 
-    // audio
-    y_pos += boxSize.y + padding;
-    (settingsIndex == 3) ?
-        display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
-        display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
-    display.setCursor(x_pos, y_pos);
-    display.print("Audio: ");
-    display.print(game.settings.enableAudio ? "ON" : "OFF");
+        // #2 ball's speed change after every round
+        y_pos += boxSize.y + padding;
+        (settingsIndex == 2) ?
+            display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
+            display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
+        display.setCursor(x_pos, y_pos);
+        display.print("Ball speed up: ");
+        display.print(game.settings.increaseSpeed ? "ON" : "OFF");
 
-    // back
-    y_pos += boxSize.y + padding;
-    (settingsIndex == 4) ?
-        display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
-        display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
-    display.setCursor(x_pos, y_pos);
-    display.print("Back");
+        // #3 audio
+        y_pos += boxSize.y + padding;
+        (settingsIndex == 3) ?
+            display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
+            display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
+        display.setCursor(x_pos, y_pos);
+        display.print("Audio: ");
+        display.print(game.settings.enableAudio ? "ON" : "OFF");
+
+        // #4 drawScore
+        y_pos += boxSize.y + padding;
+        (settingsIndex == 4) ?
+            display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
+            display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
+        display.setCursor(x_pos, y_pos);
+        display.print("DrawScore: ");
+        display.print(game.settings.drawScore ? "ON" : "OFF");
+    }
+
+    if (page == 2){
+
+        // #5 game time
+        (settingsIndex == 5) ?
+            display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
+            display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
+        display.setCursor(x_pos, y_pos);
+        display.print("GameTime: ");
+        if (game.isGameInifnite()) { display.print("INFINITE"); }
+        else { display.print(game.settings.gameTime); }
+
+        // #6 paddle height
+        y_pos += boxSize.y + padding;
+        (settingsIndex == 6) ?
+            display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
+            display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
+        display.setCursor(x_pos, y_pos);
+        display.print("Paddle height: ");
+        display.print(game.settings.paddleHeight);
+
+        // #7 enable easteregg
+        y_pos += boxSize.y + padding;
+        (settingsIndex == 7) ?
+            display.fillRect(0, y_pos, boxSize.x, boxSize.y, WHITE) :
+            display.drawRect(0, y_pos, boxSize.x, boxSize.y, WHITE);
+        display.setCursor(x_pos, y_pos);
+        display.print("EasterEgg: ");
+        display.print(game.settings.enableEasterEgg ? "ON" : "OFF");
+        
+        // #8 Apply button
+        int charCount = 5;  // "Apply" = 5
+        Vector2 buttonSize;
+        buttonSize = {(charSize_1.x * charCount) + ((charCount - 1) * 1) + padding, charSize_1.y + padding};
+        y_pos += boxSize.y + padding;
+        display.setCursor(0 + padding, y_pos + padding / 2);
+
+        if (settingsIndex == 8){
+            display.fillRect(0, y_pos, buttonSize.x, buttonSize.y, WHITE);
+            display.setTextColor(BLACK);
+            display.print("Apply");
+            display.setTextColor(WHITE);
+        }
+        else {
+            display.drawRect(0, y_pos, buttonSize.x, buttonSize.y, WHITE);
+            display.print("Apply");
+        }
+    }
 }
 
 void drawStats(){
@@ -570,13 +653,13 @@ void drawStats(){
     // totalGoals
     y_pos += padding + charSize_1.y;
     display.setCursor(x_pos, y_pos);
-    display.print("Total goals: ");
+    display.print("Total goals:  ");
     display.print(game.stats.totalGoals);
 
     // playtime
     y_pos += padding + charSize_1.y;
     display.setCursor(x_pos, y_pos);
-    display.print("Sensor read: ");
+    display.print("Sensor read:  ");
     display.print(game.stats.distanceReadTimes);
     
     Vector2 buttonSize;
@@ -642,6 +725,15 @@ bool buttonPressCheck(uint8_t button, volatile bool &buttonPressed, volatile uns
     return false;
 }
 
+ISR(TIMER1_COMPA_vect){
+    int time = game.getGameTime();
+    time > 0 ? game.addToGameTime(-1) : game.setTimeUp(true);
+    // if (game_time > 0) {
+    //     game_time--;
+    // } else {
+    //     timeUp = true;
+    // }
+}
 
 //TODO:
 /*
