@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h> // for fabs and pow
 
-// Defines
+// Define
 // -------------------------------------------------
 
 #define DEBUG false
@@ -34,10 +34,12 @@ struct Hitbox {
     float height;
 };
 
+// variables
+// -------------------------------------------------
+
 const Vector2 charSize_1 = {6, 8};   // display's character size in pixels (when text size 1);
 const Vector2 charSize_2 = {12, 16}; // display's character size in pixels (when text size 2);
 
-// enum gameMode{} ? like: normal, increasing speed, gravity? (ball gravitates lower), ball is invisible sometimes etc
 
 // Functions
 // -------------------------------------------------

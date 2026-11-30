@@ -9,6 +9,7 @@ class Player{
         int id;
         Vector2 pos;
         Hitbox hitbox;
+
         float velocity;                     // y-velocity
         float maxMoveDelta = 20.0f;         // max accepted move-amount in a singe 'frame'. in cm
         float maxDistance = SCREEN_HEIGHT;  // max accepted distance for paddle in cm
@@ -22,26 +23,29 @@ class Player{
         void printLocationHistory();
 
     public:
+
+        uint8_t sensor;
+        Vector2 paddleSize = {2, 15};
+    
         Player();
         ~Player();
 
+        // setters
         void setPosX(int x);
         void setPosY(int y);
-        int getPosX();
-        int getPosY();
         void setId(int id);
-        Hitbox getHitbox();
         bool setWidth(int w);
         bool setHeight(int h);
-        void calculateVelocity(float dist_inverted);
+
+        // getters
+        int getPosX();
+        int getPosY();
         float getVelocityF();
+        Hitbox getHitbox();
+        
         void update();
-        int updateMovement();
+        void draw();
         void reset();
-        bool draw();
-        
-        uint8_t sensor;
-        Vector2 paddleSize = {2, 15};
-        
-        // TODO: fun methods like "decreaseHeight() -> makes paddle shorter" -> make these easier by doing stuff like "setPaddleSize" or "setPaddleWidth"
+        int updateMovement();
+        void calculateVelocity(float dist_inverted);
 };

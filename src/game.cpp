@@ -37,15 +37,22 @@ void Game::startGame(){
     this->p2_score = 0;
     this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
 
+    // get random direction for ball
     uint8_t randomDir = random(0,2);
     this->ball.setDir(randomDir == 1, false, false);
+
+    // set ball default velocity
     this->ball.setVelocity({this->settings.ballSpeed, 0.0});
 
+    // increase counter
     this->stats.gamesPlayed++;
 
     this->gameActive = true;
 
+    // start timer
     this->startGameTimer();
+
+    // send start to uart
     this->sendScoreUART("START");
     if (DEBUG) Serial.println(F("Game starting"));
 }
@@ -55,10 +62,14 @@ void Game::stopGame(){
     this->gameActive = false;
     TIMSK1 &= ~(1 << OCIE1A); // dont compare timer interrupt anymore
 
+    // send end to uart
     this->sendScoreUART("END");
+
+    // save data to eeprom
     saveStatsEEPROM();
     saveMatchEEPROM(this->p1_score, this->p2_score);
 
+    // reset players
     p1.reset();
     p2.reset();
 
@@ -66,7 +77,6 @@ void Game::stopGame(){
 }
 
 void Game::sendScoreUART(const char* event){
-    // Serial.print(F("SCORE:"));
     Serial.print(event);
     Serial.print(',');
     Serial.print(this->p1_score);
@@ -75,7 +85,6 @@ void Game::sendScoreUART(const char* event){
 }
 
 bool Game::update(){
-
     // update players
     this->p1.update();
     this->p2.update();
@@ -86,68 +95,65 @@ bool Game::update(){
     float xIncrement; // how much ball velocity.x should increase when colliding with player
     this->settings.increaseSpeed ? xIncrement = this->ballCollisionSpeedIncrease : xIncrement = 0.0f;
 
-    // Collision
+    // Collisions:
 
-    // player 1 (going left)
+    // with player 1 (ball going left)
     if (!this->ball.getDir().right){
         
-        // check ball collision with player 1
-        if (checkCollision(this->p1)){  // Collision with player 1
-            if (this->settings.enableAudio) Buzzer::play(Buzzer::PADDLE);
-            this->ball.setDirX(true);
+        // Collision with player 1
+        if (checkCollision(this->p1)){  // check ball collision with player 1
+            if (this->settings.enableAudio) Buzzer::play(Buzzer::PADDLE);   // play sound
+            this->ball.setDirX(true);   // set ball direction.x to right
 
             // calculate new velocity for ball
             this->ball.calculateVelocity(this->p1.getVelocityF(), xIncrement);
         }
 
-        // ball out of bounds (player 1 missed) -> player 2 scores
+        
+        // player 2 scores (ball out of bounds (player 1 missed))
         else if (this->ball.getPos().x < 0){
-            this->p2_score++;
-            this->stats.totalGoals++;
-            this->sendScoreUART("UPDATE");
-            if (this->settings.enableAudio) Buzzer::play(Buzzer::SCORE);
-            this->ball.toggleDirX();
-            roundReset();
+            this->p2_score++;               // increase player score
+            this->stats.totalGoals++;       // increase stats
+            this->sendScoreUART("UPDATE");  // send update to uart
+            if (this->settings.enableAudio) Buzzer::play(Buzzer::SCORE);   // play sound
+            this->ball.toggleDirX();        // toggle bar dir
+            roundReset();                   // reset round
+
             if (DEBUG) Serial.println(F("PLAYER 2 SCORES!"));
         }
     }
 
-    // player 2 (going right)
+    // with player 2 (ball going right)
     else{
 
-        // check ball collision with player 2
-        if (checkCollision(this->p2)){  // Collision with player 2
-            if (this->settings.enableAudio) Buzzer::play(Buzzer::PADDLE);
-            this->ball.setDirX(false);
+        // Collision with player 2
+        if (checkCollision(this->p2)){  // check ball collision with player 2
+            if (this->settings.enableAudio) Buzzer::play(Buzzer::PADDLE);   // play sound
+            this->ball.setDirX(false);  // set ball direction.x to left
 
             // calculate new velocity for ball
             this->ball.calculateVelocity(this->p2.getVelocityF(), xIncrement);
         }
 
-        // ball out of bounds (player 2 missed) -> player 1 scores
+        // player 1 scores (ball out of bounds (player 2 missed))
         else if (this->ball.getPos().x > SCREEN_WIDTH){
-            this->p1_score++;
-            this->stats.totalGoals++;
-            this->sendScoreUART("UPDATE");
-            if (this->settings.enableAudio) Buzzer::play(Buzzer::SCORE);
-            this->ball.toggleDirX();
-            roundReset();
+            this->p1_score++;               // increase player score
+            this->stats.totalGoals++;       // increase stats
+            this->sendScoreUART("UPDATE");  // send update to uart
+            if (this->settings.enableAudio) Buzzer::play(Buzzer::SCORE);   // play sound
+            this->ball.toggleDirX();        // toggle bar dir
+            roundReset();                   // reset round
+
             if (DEBUG) Serial.println(F("PLAYER 1 SCORES!"));
         }
     }
-
-    // Serial.println("Player 1 velocity = " + String(this->p1.getVelocityF()));
-    // Serial.println("Player 2 velocity = " + String(this->p2.getVelocityF()));
-    // Serial.println("Ball     velocity = " + String(this->ball.getVelocity().x) + " , " + String(this->ball.getVelocity().y));
-    // Serial.println("");
-
     return true;
 }
 
 void Game::roundReset(){
+    // reset ball pos and velocity
     this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
     this->ball.setVelocityY(0.0f);
-
     if (DEBUG) Serial.println(F("round reset"));
 }
 
@@ -170,7 +176,7 @@ void Game::drawUI(){
 
     // draw gametime
     if (this->drawGameTime){
-        int charCount;
+        int charCount;  // how many characters in game_time variable (eg: 15 = 2, 9 = 1)
         game_time >= 10 ? charCount = 2 : charCount = 1;
 
         int x = (SCREEN_WIDTH / 2) - ((charSize_1.x * charCount) + 1) / 2;
@@ -182,8 +188,8 @@ void Game::drawUI(){
     
     // draw score
     if (this->settings.drawScore){
-        int charCount1, charCount2;
-        int offset = 15;
+        int charCount1, charCount2;     // how many characters in score variable (eg: 15 = 2, 9 = 1)
+        int offset = 15;                // offset from center
         int y = 8;
         this->p1_score >= 10 ? charCount1 = 2 : charCount1 = 1;
         this->p2_score >= 10 ? charCount2 = 2 : charCount2 = 1;
@@ -200,15 +206,15 @@ void Game::drawUI(){
 }
 
 bool Game::checkCollision(Player p){
-
+    // checks collisions between specified player and ball
     Hitbox paddle = p.getHitbox();
     Vector2 ballPos = this->ball.getPos();
     Dir ballDir = this->ball.getDir();
-    int padding = 2;    // increased paddle width (paddle is wider behind its hitbox for better collision detection with high ball speeds)
+    int padding = 2;    // increased paddle width (paddles hitbox extends behind it for better collision detection with high ball speeds)
 
 
+    // y collision
     if (ballPos.y >= paddle.y && ballPos.y <= (paddle.y + paddle.height)){
-        // y collision
         
         // collision with player 2
         if (ballDir.right){

@@ -34,7 +34,7 @@ bool Ball::update(){
         if (DEBUG) Serial.println(F("[WARNING - @Ball::update()] ball NOT stationary but velocity.x = 0"));
     }
 
-    // out of bounds check (projection) for y axis (x handled elsewhere)
+    // out of bounds check (projection) for y axis (x handled @Game::update() )
     float projectedPosY = this->pos.y;
     this->dir.up ? projectedPosY += this->velocity.y : projectedPosY -= this->velocity.y;
     if (projectedPosY <= 1 || projectedPosY >= SCREEN_HEIGHT - 1){ this->dir.up = !this->dir.up; }
@@ -56,7 +56,6 @@ void Ball::updateHitbox(){
     this->hitbox.y = this->pos.y;
 }
 
-
 bool Ball::setSize(int w, int h){
     if (w <= 0 || h <= 0) return false;
     if (w != h){ Serial.println(F("[WARNING]: ball size is not uniform")); }
@@ -74,7 +73,6 @@ bool Ball::setPos(int x, int y){
     
     this->pos.x = x;
     this->pos.y = y;
-    
     this->updateHitbox();
 
     return true;
@@ -82,22 +80,9 @@ bool Ball::setPos(int x, int y){
 
 Vector2 Ball::getPos(){ return (Vector2){this->pos.x, this->pos.y}; }
 
-bool Ball::setVelocity(Vector2 v){
-    if (v.x < 0.0f || v.y < 0.0f){ return false; }
-    this->velocity = v;
-    return true;
-}
-
+void Ball::setVelocity(Vector2 v){ this->velocity = v; }
 void Ball::setVelocityX(float vx){ this->velocity.x = vx; }
 void Ball::setVelocityY(float vy){ this->velocity.y = vy; }
-
-bool Ball::increaseVelocity(Vector2 v){
-    if (v.x < 0.0f || v.y < 0.0f){ return false; }
-    this->velocity.x += v.x;
-    this->velocity.y += v.y;
-    return true;
-}
-
 Vector2 Ball::getVelocity(){ return this->velocity; }
 
 void Ball::calculateVelocity(float playerVelocity, float xIncrement){

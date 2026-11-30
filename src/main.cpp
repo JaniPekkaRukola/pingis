@@ -5,13 +5,11 @@ Pingis
 */
 #include <Arduino.h>
 #include <EEPROM.h>
-#include "Adafruit_GFX.h" //https://github.com/adafruit/Adafruit-GFX-Library/blob/master/src/Adafruit_GFX.cpp
-#include <Adafruit_SSD1306.h>
-#include <Wire.h> //i2c
+#include "Adafruit_GFX.h"       //https://github.com/adafruit/Adafruit-GFX-Library/blob/master/src/Adafruit_GFX.cpp
+#include <Adafruit_SSD1306.h>   // for "MDOB128064WV-YBI" display
+#include <Wire.h>               //i2c
 #include "buzzer.hh"
 #include "logo.hh"
-// #include <avr/wdt.h> // watchdog TODO: implement this?
-
 
 // hidden settings
 // -------------------------------------------------
@@ -19,25 +17,17 @@ bool printFps = false;
 bool printSensor = false;
 bool enableMenuBall = true;
 
-
-
 // Pins
 // -------------------------------------------------
 const uint8_t BUTTON_1 = (1 << PE4); // D2
 const uint8_t BUTTON_2 = (1 << PE5); // D3
 
-
 #include "struct.hh"
 
 // display
-#define SCREEN_ADDRESS 0x3C // display
-#define SSD1306_NO_SPLASH true
+#define SCREEN_ADDRESS 0x3C     // i2c addr
+#define SSD1306_NO_SPLASH true  // disable adafruit splash screen
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
-
-
-
-
-
 
 // variables
 // -------------------------------------------------
@@ -46,14 +36,12 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 const float V_REF = 5.0;        // Analog reference voltage ( 5V )
 const float R_BITS = 10.0;      // ADC resolution (bits)
 const float ADC_STEPS = (1 << int(R_BITS)) - 1; // Number of steps (2^R_BITS - 1)
-
-// Filter VARS
-const int NUM_READINGS = 5;
+const int NUM_READINGS = 5;     // 
 
 // Button VARS
 volatile bool button1Pressed = false;
-volatile unsigned long button1PressTime = 0;
 volatile bool button2Pressed = false;
+volatile unsigned long button1PressTime = 0;
 volatile unsigned long button2PressTime = 0;
 const unsigned long DEBOUNCE_DELAY = 20;
 int buttonPressCount = 0;
@@ -62,25 +50,26 @@ int buttonPressCount = 0;
 unsigned long prev_time = 0;
 unsigned long delta_t = 0;
 
+// Gui
 enum guiState { //TODO: move this to "struct.hh"?
     guiNil = 0,     // not used
-    guiMenu,    // mainmenu
-    guiGame,    // game
-    guiSettings,
-    guiStats,    // stats from eeprom
-    guiTimeUP,
-    guiMax
+    guiMenu,        // mainmenu
+    guiGame,        // game
+    guiSettings,    // settings
+    guiStats,       // stats from eeprom
+    guiTimeUP,      // time up screen
+    guiMax          // not used
 };
 guiState GUI = guiMenu;
+int menuIndex = 1;      // menu gui index
+int settingsIndex = 1;  // settings gui index
 unsigned long timeUPstart = 0;
-int menuIndex = 1;
-int settingsIndex = 1;
 
 
 // forward decls
-void initADC();
 uint16_t readAnalog(uint8_t channel);
 int getDistance(uint8_t sensor);
+void initADC();
 void loadSettingsEEPROM();
 void loadStatsEEPROM();
 void loadMatchEEPROM();
@@ -94,15 +83,15 @@ bool buttonPressCheck(uint8_t button, volatile bool &buttonPressed, volatile uns
 
 #include "game.hh"
 
+// main game obj
 Game game;
 
-// EEPROM
-// settings
+// EEPROM settings
 const uint16_t SIGNATURE_settings = 0xABCD;
 const int SIGNATURE_ADDR_settings = 0;
 const int DATA_ADDR_settings = SIGNATURE_ADDR_settings + 2;
 
-// stats
+// EEPROM stats
 const uint16_t SIGNATURE_stats = 0xDCBA;
 const int SIGNATURE_ADDR_stats = DATA_ADDR_settings + sizeof(Game::gameSettings);
 const int DATA_ADDR_stats = SIGNATURE_ADDR_stats + 2;
@@ -118,11 +107,15 @@ const int SIGNATURE_ADDR_match = DATA_ADDR_stats + sizeof(Game::gameStats);
 const int DATA_ADDR_match = SIGNATURE_ADDR_match + 2;
 
 void setup(){
+    
+    // init
     Serial.begin(115200);
     Buzzer::initialization();    
     game.gameTimerInitialization();
     initADC();
     randomSeed(readAnalog(2)); // seed for random ball direction on game start and on main menu
+
+    // load data from eeprom
     loadSettingsEEPROM();
     loadStatsEEPROM();
     loadMatchEEPROM();
@@ -135,36 +128,30 @@ void setup(){
     EIMSK |= (1 << INT4) | (1 << INT5);
 
     // display (from "ssd1306_128x64_i2c" example)
-    if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) { //   SSD1306_EXTERNALVCC
+    if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)){
         Serial.println(F("[ERROR @setup()]: SSD1306 allocation failed"));
         for(;;);
     }
 
-    display.clearDisplay(); // clear display buffer
+    // clear displaybuffer
+    display.clearDisplay();
 
+    // print team name and logo
     display.cp437(true);
     display.setTextSize(2);
     display.drawBitmap(0, 0, logo_bmp, SCREEN_WIDTH, SCREEN_HEIGHT, WHITE); // draw bitmap logo
-    display.setTextColor(SSD1306_BLACK); // set color
+    display.setTextColor(SSD1306_BLACK);
     display.setCursor(1,1);
-    display.print("Ykk\x94sryhm\x84"); // display name
+    display.print("Ykk\x94sryhm\x84");
     display.display();
     delay(1000);
 
     // reset display settings to default
     display.setTextSize(1);
     display.setTextColor(SSD1306_WHITE);
-    display.clearDisplay(); // clear display buffer
+    display.clearDisplay();
 
     GUI = guiMenu;
-
-    // Serial.println("\n\nEEPROM:");
-    // Serial.println("SIGNATURE_settings = " + String(SIGNATURE_settings));
-    // Serial.println("SIGNATURE_ADDR_settings = " + String(SIGNATURE_ADDR_settings));
-    // Serial.println("DATA_ADDR_settings = " + String(DATA_ADDR_settings));
-    // Serial.println("SIGNATURE_stats = " + String(SIGNATURE_stats));
-    // Serial.println("SIGNATURE_ADDR_stats = " + String(SIGNATURE_ADDR_stats));
-    // Serial.println("DATA_ADDR_stats = " + String(DATA_ADDR_stats));
 }
 
 void loadSettingsEEPROM() {

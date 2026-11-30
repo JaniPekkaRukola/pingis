@@ -27,12 +27,10 @@ float Player::getVelocityF(){ return this->velocity; }
 void Player::setId(int id){ this->id = id; }
 
 void Player::setPosX(int x){
-    // TODO: out of bounds check
     this->pos.x = x;
     this->hitbox.x = this->pos.x;
 }
 void Player::setPosY(int y){
-    // TODO: out of bounds check
     this->pos.y = y;
     this->hitbox.y = this->pos.y;
 }
@@ -48,10 +46,7 @@ bool Player::setHeight(int h){
     this->hitbox.height = h;
     return true;
 }
-bool Player::draw(){
-    drawRectHB(display, this->hitbox, WHITE);
-    return true;
-}
+void Player::draw(){ drawRectHB(display, this->hitbox, WHITE); }
 
 void Player::reset(){
     // resets some player vars after a match
@@ -74,6 +69,7 @@ void Player::calculateVelocity(float currentDistInverted){
 }
 
 void Player::printLocationHistory(){
+    // debug purposes
     Serial.print("LocationHistory[]: ");
     for (int i = 0; i < this->velocitySampleCount; i++){
         Serial.print(String(this->locationHistory[i]) + " | ");
@@ -82,28 +78,19 @@ void Player::printLocationHistory(){
 }
 
 void Player::update(){
+    bool error = this->updateMovement();
 
-    bool res = this->updateMovement();
-
-    if (res != 0){
-        // if (1) Serial.println("Player " + String(this->id) + " updateMovement() returned with id " + String(res));
-        // if (res == 3){ this->velocity = 0.0f; }
+    if (error != 0){
+        // if (1) Serial.println("Player " + String(this->id) + " updateMovement() returned with id " + String(error));
+        // if (error == 3){ this->velocity = 0.0f; }
     }
 
     // update hitbox
     this->hitbox.x = this->pos.x;
     this->hitbox.y = this->pos.y;
-
-    // debug
-    // if (this->id == 1){
-    //     Serial.println("Velocity = " + String(this->velocity));
-    //     this->printLocationHistory();
-    //     Serial.println("");
-    // }
 }
 
 int Player::updateMovement(){
-
     bool localDebug1 = false;
     static bool firstRound = true;
 
@@ -150,8 +137,6 @@ int Player::updateMovement(){
 
     // update location history 
     arrayAdd(this->locationHistory, this->velocitySampleCount, dist_inverted);
-
-    // if (this->id == 1) Serial.println("dist = " + String(dist) + "   dist_inve = " + String(dist_inverted));
 
     firstRound = false;
 

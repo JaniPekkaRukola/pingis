@@ -5,8 +5,8 @@
 #include "struct.hh"
 
 class Game{
-    private:
 
+    private:
         Player p1;
         Player p2;
         int p1_score;
@@ -27,17 +27,23 @@ class Game{
             bool enableAudio = false;   // enables buzzer
             bool drawScore = false;     // draws score to the screen
         };
+        gameSettings settings;
 
         struct gameStats {
             int gamesPlayed;
             int totalGoals;
             long distanceReadTimes;
         };
+        gameStats stats = {0};
+
+        bool gameActive = false;
+        bool askToResetStats = false;
+        bool settingsLoaded = false;    // have settings been loaded succesfully from eeprom?
+        bool statsLoaded = false;       // have stats    been loaded succesfully from eeprom?
 
         Game();
         ~Game();
-            
-        bool gameActive = false;
+
         bool update();
         void draw();
         void drawUI();
@@ -45,16 +51,10 @@ class Game{
         void startGame();
         void stopGame();
         void roundReset();
+        void sendScoreUART(const char* event);
 
+        // timing
         void gameTimerInitialization();
         void startGameTimer();
         bool isTimeUp();
-        gameSettings settings;
-        gameStats stats = {0};
-        bool askToResetStats = false;
-        // bool resetGame();
-        
-        bool settingsLoaded = false;    // have settings been loaded succesfully from eeprom?
-        bool statsLoaded = false;       // have stats    been loaded succesfully from eeprom?
-        void sendScoreUART(const char* event);
 };
