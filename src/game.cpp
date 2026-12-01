@@ -8,10 +8,6 @@ extern Adafruit_SSD1306 display;
 extern void saveStatsEEPROM();
 extern void saveMatchEEPROM(int p1Score, int p2Score);
 
-// Game timer
-// volatile uint8_t game_time = 60; // seconds
-// volatile bool timeUp = false;
-
 Game::Game(){
     // player 1 init
     this->p1.setId(1);
@@ -81,7 +77,7 @@ void Game::startGame(){
 void Game::stopGame(){
     this->ball.setDir(false, false, true);
     this->gameActive = false;
-    TIMSK1 &= ~(1 << OCIE1A); // dont compare timer interrupt anymore
+    TIMSK1 &= ~(1 << OCIE1A); // don't compare timer interrupt anymore
 
     // send end to uart
     this->sendScoreUART("END");
@@ -268,12 +264,13 @@ bool Game::checkCollision(Player p){
 void Game::gameTimerInitialization() {
     uint8_t old_sreg = SREG;
     cli();
+    // Clear interrupt register, control registers and counter register (just in case even while on setup initialization)
     TIMSK1 = 0;
     TCCR1A = 0;
     TCCR1B = 0;
-    TCNT1  = 0;
+    TCNT1 = 0;
 
-    OCR1A = 15624; // from output frequency formula
+    OCR1A = 15624; // calculated from datasheet's output frequency formula (1 Hz)
     TCCR1B |= (1 << WGM12) | (1 << CS10) | (1 << CS12); // CTC mode and 1024 prescaler
     SREG = old_sreg;
 }
@@ -281,7 +278,7 @@ void Game::gameTimerInitialization() {
 void Game::startGameTimer() {
     uint8_t old_sreg = SREG;
     cli();
-    TCNT1 = 0;
+    TCNT1 = 0; // clear timer1 counter
     // game_time = 60;
     this->timeUp = false;
     TIFR1 = (1 << OCF1A); // clear interrupt flag (if there would be old one hanging)

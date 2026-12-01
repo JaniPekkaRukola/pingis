@@ -113,7 +113,7 @@ void setup(){
     Buzzer::initialization();    
     game.gameTimerInitialization();
     initADC();
-    randomSeed(readAnalog(2)); // seed for random ball direction on game start and on main menu
+    randomSeed(readAnalog(2)); // Seed (from A2 pin) for random ball direction on game start and on main menu
 
     // load data from eeprom
     loadSettingsEEPROM();
@@ -122,7 +122,7 @@ void setup(){
 
     DDRE &= ~(BUTTON_1 | BUTTON_2); // D2 and D3 -> INPUT
     PORTE |= BUTTON_1 | BUTTON_2; // D2 and D3 -> PULLUP ON
-    // Trigger INT4 and INT5 on FALLING edges (button pressed)
+    // Conf INT4 and INT5 to trigger on FALLING edges (button pressed)
     EICRB = 0b00001010;
     EIFR |= (1 << INTF4) | (1 << INTF5);
     EIMSK |= (1 << INT4) | (1 << INT5);
@@ -419,13 +419,14 @@ void loop(){
 
 void initADC() {
     DDRF &= ~((1 << PF0) | (1 << PF1)); // A0 and A1 -> INPUT
-    DIDR0 |= (1 << ADC1D) | (1 << ADC0D);
+    DIDR0 |= (1 << ADC1D) | (1 << ADC0D); // disable A0 and A1 digital input buffer
     ADMUX = (1 << REFS0); // Reference voltage AVcc
     ADCSRA = (1 << ADPS2) | (1 << ADPS1) | (1 << ADPS0) | (1 << ADEN); // 128 prescaler and enable ADC
 }
 
 uint16_t readAnalog(uint8_t channel) {
     ADMUX = (ADMUX & ~0b00011111) | (channel & 0x07); // select channel
+    // Start ADC conv and return the result
     ADCSRA |= (1 << ADSC);
     while (ADCSRA & (1 << ADSC));
     return ADC;

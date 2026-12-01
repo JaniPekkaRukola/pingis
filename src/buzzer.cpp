@@ -19,27 +19,29 @@ namespace Buzzer {
     void stopPWM() {
         uint8_t old_sreg = SREG;
         cli();
+        // Clear interrupt register, control register and counter
         TIMSK2 = 0;
         TCCR2A = 0;
         TCCR2B = 0;
         TCNT2 = 0;
-        PORTB &= ~(1 << PB4); // D10 -> LOW
+
+        PORTB &= ~(1 << PB4); // D10 pin -> LOW
         SREG = old_sreg;
     }
 
     void startPWM(uint16_t freq, uint16_t time) {
         if (freq == 0 || time == 0) { stopPWM(); return; }
-        // TODO (?): Think of edge cases that could under/overflow (the freq and time is set manually above so not so big issue)
-        uint8_t ocrnx = (F_CPU / (2UL * PRESCALER * freq)) - 1; // from output frequency formula
-        uint16_t toggles_total = (2UL * freq * time) / MILLISECONDS; // total LOW <--> HIGH switches in the set time
+        uint32_t ocrnx = (F_CPU / (2UL * PRESCALER * freq)) - 1; // from datasheet's output frequency formula
+        if (ocrnx > 255) ocrnx = 255;
+        uint16_t toggles_total = (2UL * freq * time) / MILLISECONDS; // total LOW <-> HIGH switches in the set time
 
         uint8_t old_sreg = SREG;
         cli();
-        TCCR2B = 0;
-        TCNT2 = 0;
+        TCCR2B = 0; // clear control register B
+        TCNT2 = 0; // clear counter value
         toggles_left = toggles_total;
-        OCR2A = ocrnx;
-        TCCR2A = (1 << WGM21) | (1 << COM2A0); // CTC mode ON and OC2A toggle match
+        OCR2A = (uint8_t)ocrnx;
+        TCCR2A = (1 << WGM21) | (1 << COM2A0); // CTC mode ON and toggle OC2A state on match
         TIFR2 = (1 << OCF2A); // clear interrupt flag (if there would be old one hanging)
         TIMSK2 = (1 << OCIE2A); // to compare interrupt
         TCCR2B = PRESCALER_BITS;
@@ -56,7 +58,7 @@ namespace Buzzer {
     }
 
     void initialization() {
-        DDRB |= (1 << PB4); // D10 -> OUTPUT
+        DDRB |= (1 << PB4); // D10 pin -> OUTPUT
         stopPWM();
     }
 }
