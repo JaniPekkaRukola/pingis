@@ -8,10 +8,14 @@
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
 #define WHITE SSD1306_WHITE
+#define BLACK SSD1306_BLACK
 #define ALLOWSTATSRESET true // can stats be reset from eeprom during an error. This should be false if stats are actually important
 
 // drawrect macro
 #define drawRectHB(display, hitbox, c) display.drawRect((hitbox).x, (hitbox).y, (hitbox).width, (hitbox).height, (c))
+
+// extern
+extern const unsigned long DEBOUNCE_DELAY;
 
 // Structs
 // -------------------------------------------------
@@ -34,12 +38,26 @@ struct Hitbox {
     float height;
 };
 
+struct LastMatch {
+    int p1Score;
+    int p2Score;
+};
+
+enum guiState {
+    guiNil = 0,     // not used
+    guiMenu,        // mainmenu
+    guiGame,        // game
+    guiSettings,    // settings
+    guiStats,       // stats from eeprom
+    guiTimeUP,      // time up screen
+    guiMax          // not used
+};
+
 // variables
 // -------------------------------------------------
 
 const Vector2 charSize_1 = {6, 8};   // display's character size in pixels (when text size 1);
 const Vector2 charSize_2 = {12, 16}; // display's character size in pixels (when text size 2);
-
 
 // Functions
 // -------------------------------------------------
@@ -64,4 +82,20 @@ inline void arrayAdd(float *arr, int size, float val){
         }
         arr[i] = arr[i - 1];
     }
+}
+
+inline bool buttonPressCheck(uint8_t button, volatile bool &buttonPressed, volatile unsigned long &buttonPressTime) {
+    if (!buttonPressed) return false;
+
+    uint8_t oldSREG = SREG;
+    cli();
+    unsigned long pressedTime = buttonPressTime;
+    SREG = oldSREG;
+
+    if (millis() - pressedTime >= DEBOUNCE_DELAY) {
+        buttonPressed = false;
+        return ((PINE & (button)) == 0);
+    }
+
+    return false;
 }

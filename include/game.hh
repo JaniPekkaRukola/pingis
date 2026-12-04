@@ -46,6 +46,7 @@ class Game{
         };
         gameStats stats = {0};
 
+        bool enableMenuBall = true;
         bool gameActive = false;
         bool askToResetStats = false;
         bool settingsLoaded = false;    // have settings been loaded succesfully from eeprom?
