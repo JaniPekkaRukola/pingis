@@ -231,7 +231,7 @@ void drawTimeUP(){
     display.clearDisplay();
     display.setTextColor(SSD1306_WHITE);
     
-    // display "TIME UP!" text
+    // display "GAME OVER!" text
     display.setTextSize(2);
     int y = (SCREEN_HEIGHT / 2 - ((1 * charSize_2.y) / 2));
     int charCount = 10;      // "GAME OVER!" = 10

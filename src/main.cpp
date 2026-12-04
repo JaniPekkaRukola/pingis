@@ -54,6 +54,7 @@ unsigned long delta_t = 0;
 // Gui
 int menuIndex = 1;                  // menu gui index
 int settingsIndex = 1;              // settings gui index
+const int menuIndexMax = 3;         // menu gui index max
 const int settingsIndexMax = 8;     // settings gui index max
 unsigned long gameOverStart = 0;    // gameover screen starting time
 
@@ -120,8 +121,8 @@ void loop(){
     // BUTTON 1
     if (buttonPressCheck(BUTTON_1, button1Pressed, button1PressTime)){
         if (DEBUG) Serial.println(F("Button 1 was pressed"));
-        switch(GUI){
 
+        switch(GUI){
             case (guiGame):{
                 game.stopGame();
                 GUI = guiMenu;
@@ -129,7 +130,7 @@ void loop(){
 
             case (guiMenu):{
                 menuIndex++;
-                if (menuIndex > 3) menuIndex = 1;
+                if (menuIndex > menuIndexMax) menuIndex = 1;
             } break;
 
             case (guiSettings):{
@@ -142,8 +143,10 @@ void loop(){
                 game.askToResetStats = false;
             } break;
 
-            default: { Serial.println(F("gui switch defaulted @button1Pressed")); }
+            default: { break; }
         }
+
+        // easter egg
         if (game.settings.enableEasterEgg && random(1,100) == 1) { GUI = guiMax; }
     }
 
@@ -151,108 +154,107 @@ void loop(){
     if (buttonPressCheck(BUTTON_2, button2Pressed, button2PressTime)){
         if (DEBUG) Serial.println(F("Button 2 was pressed"));
 
-        if (GUI == guiMenu){
-            switch(menuIndex) {
-                case 1:{ GUI = guiGame; game.startGame(); } break;
-                case 2:{ GUI = guiSettings; } break;
-                case 3:{ GUI = guiStats; } break;
-                default:{ Serial.println(F("menuIndex switch defaulted")); }
-            }
-        } else if (GUI == guiSettings) {
-            switch(settingsIndex) {
-                case 1: {   // ball increaseSpeed amount
-                    game.settings.ballSpeed += 0.5f;
-                    if (game.settings.ballSpeed > 4.0f) game.settings.ballSpeed = 0.5f;
-                } break;
+        switch (GUI){
+            case (guiMenu):{
+                switch(menuIndex) {
+                    case 1:{ GUI = guiGame; game.startGame();   } break;
+                    case 2:{ GUI = guiSettings;                 } break;
+                    case 3:{ GUI = guiStats;                    } break;
+                    default:{ Serial.println(F("menuIndex switch defaulted")); }
+                }
+            } break;
 
-                case 2: {   // ball increaseSpeed (bool)
-                    game.settings.increaseSpeed = !game.settings.increaseSpeed;
-                } break;
+            case (guiSettings):{
+                switch(settingsIndex){
+                    case 1: {   // ball increaseSpeed amount
+                        game.settings.ballSpeed += 0.5f;
+                        if (game.settings.ballSpeed > 4.0f) game.settings.ballSpeed = 0.5f;
+                    } break;
 
-                case 3: {   // audio
-                    game.settings.enableAudio = !game.settings.enableAudio;
-                    if (game.settings.enableAudio == 1) Buzzer::play(Buzzer::SETTING);
-                } break;
+                    case 2: {   // ball increaseSpeed (bool)
+                        game.settings.increaseSpeed = !game.settings.increaseSpeed;
+                    } break;
 
-                case 4: {   // drawScore
-                    game.settings.drawScore = !game.settings.drawScore;
-                } break;
+                    case 3: {   // audio toggle
+                        game.settings.enableAudio = !game.settings.enableAudio;
+                        if (game.settings.enableAudio == 1) Buzzer::play(Buzzer::SETTING);
+                    } break;
 
-                case 5: {   // game time
-                    game.settings.gameTime += 30;
-                    if (game.settings.gameTime > game.gameTimeMax){
-                        game.settings.gameTime = 0;
+                    case 4: {   // drawScore
+                        game.settings.drawScore = !game.settings.drawScore;
+                    } break;
+
+                    case 5: {   // game time
+                        game.settings.gameTime += 30;
+                        if (game.settings.gameTime > game.gameTimeMax){ game.settings.gameTime = 0; }
+                        if (game.settings.gameTime == 0){ game.settings.infiniteGame = true; }
+                        else { game.settings.infiniteGame = false; }
+                        
+                    } break;
+
+                    case 6: {   // paddle height
+                        game.settings.paddleHeight += 2;
+                        if (game.settings.paddleHeight > SCREEN_HEIGHT / 2) game.settings.paddleHeight = 2;
+                    } break;
+
+                    case 7: {   // enable easteregg
+                        game.settings.enableEasterEgg = !game.settings.enableEasterEgg;
+                    } break;
+
+                    case settingsIndexMax: { // #8 apply
+                        EEPROM.put(DATA_ADDR_settings, game.settings); // save settings to eeprom
+                        settingsIndex = 1;
+                        GUI = guiMenu;
+                    } break;
+
+                    default:{ Serial.println(F("settingsIndex switch defaulted")); }
+                }
+            } break;
+
+            case (guiStats):{
+                if (ALLOWSTATSRESET){
+                    if (game.askToResetStats == false){
+                        game.askToResetStats = true;
                     }
-
-                    if (game.settings.gameTime == 0){ game.settings.infiniteGame = true; }
-                    else { game.settings.infiniteGame = false; }
-                    
-                } break;
-
-                case 6: {   // paddle height
-                    game.settings.paddleHeight += 2;
-                    if (game.settings.paddleHeight > SCREEN_HEIGHT / 2) game.settings.paddleHeight = 2;
-                } break;
-
-                case 7: {   // enable easteregg
-                    game.settings.enableEasterEgg = !game.settings.enableEasterEgg;
-                } break;
-
-                case settingsIndexMax: { // #8 apply
-                    EEPROM.put(DATA_ADDR_settings, game.settings);
-                    settingsIndex = 1;
-                    GUI = guiMenu;
-                } break;
-
-                default:{ Serial.println(F("settingsIndex switch defaulted")); }
-            }
-        }
-        else if (GUI == guiStats){
-            if (ALLOWSTATSRESET){
-                if (game.askToResetStats == false){
-                    game.askToResetStats = true;
+                    else{
+                        game.stats = {0};
+                        saveStatsEEPROM();
+                        loadStatsEEPROM();
+                        game.askToResetStats = false;
+                    }
                 }
-                else{
-                    game.stats = {0};
-                    saveStatsEEPROM();
-                    loadStatsEEPROM();
-                    game.askToResetStats = false;
-                }
-            }
+            } break;
+
+            default:{ break; }
         }
     }
 
 
-    // ::MAINGUI
+    // MAINGUI switch
     switch(GUI){
         case (guiMenu):{
             drawMenu();
             if (game.enableMenuBall) drawMenuBall();
             display.display();
-
         } break;
 
         case (guiGame):{
-
             if (game.isTimeUp()) {
                 game.stopGame();
                 gameOverStart = millis();
-                GUI = guiTimeUP;
-                if (DEBUG) Serial.println("TIME UP");
+                GUI = guiGameOver;
+                if (DEBUG) Serial.println("GAME OVER, time up");
                 break;
             }
+
             game.update();
             game.draw();
-
             display.display();
         } break;
 
-        case (guiTimeUP):{
+        case (guiGameOver):{
             drawTimeUP();
-            
-            if (millis() - gameOverStart >= game.endScreenDelay){
-                GUI = guiMenu;
-            }
+            if (millis() - gameOverStart >= game.endScreenDelay){ GUI = guiMenu; }
             display.display();
         } break;
 

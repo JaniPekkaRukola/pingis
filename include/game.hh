@@ -52,7 +52,7 @@ class Game{
         bool settingsLoaded = false;    // have settings been loaded succesfully from eeprom?
         bool statsLoaded = false;       // have stats    been loaded succesfully from eeprom?
         int gameTimeMax = 300;          // max possible game time (when game not infinite)
-        unsigned int endScreenDelay = 5000;      // how long "time up" screen stays up in ms. 1000ms = 1s
+        unsigned int endScreenDelay = 5000;      // how long "game over" screen stays up in ms. 1000ms = 1s
 
         Game();
         ~Game();

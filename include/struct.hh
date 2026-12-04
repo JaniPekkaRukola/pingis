@@ -49,7 +49,7 @@ enum guiState {
     guiGame,        // game
     guiSettings,    // settings
     guiStats,       // stats from eeprom
-    guiTimeUP,      // time up screen
+    guiGameOver,    // game over screen
     guiMax          // not used
 };
 
