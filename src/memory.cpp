@@ -25,7 +25,7 @@ void loadStatsEEPROM(){
         game.statsLoaded = true;
         Serial.println(F("Stats loaded succesfully from eeprom"));
         
-        // sanity check
+        // just in case
         if (game.stats.gamesPlayed < 0 || game.stats.gamesPlayed > 1000000) game.stats.gamesPlayed = 0;
         if (game.stats.totalGoals < 0 || game.stats.totalGoals > 1000000) game.stats.totalGoals = 0;
         if (game.stats.distanceReadTimes < 0 || game.stats.distanceReadTimes > 100000000) game.stats.distanceReadTimes = 0;

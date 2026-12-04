@@ -9,7 +9,7 @@ class Ball{
         Vector2 pos;
         Hitbox hitbox = {0};    // ball size = hitbox, should be set in game class
         Vector2 velocity = {0, 0};
-        float friction = 0.5f; // how much velocity ball inherits from paddle hit (paddle_vel * friction)
+        float friction = 0.5f;  // how much velocity ball inherits from paddle hit (paddle_vel * friction)
         void updateHitbox();
 
     public:

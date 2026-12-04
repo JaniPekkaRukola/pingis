@@ -30,77 +30,6 @@ Game::Game(){
 
 Game::~Game(){}
 
-void Game::startGame(){
-    
-    // zero score
-    this->p1_score = 0;
-    this->p2_score = 0;
-
-    // zero ball position
-    this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
-    
-    // set player paddle heights
-    this->p1.setHeight(this->settings.paddleHeight);
-    this->p2.setHeight(this->settings.paddleHeight);
-
-    // get random direction for ball
-    uint8_t randomDir = random(0,2);
-    this->ball.setDir(randomDir == 1, false, false);
-
-    // set ball default velocity
-    this->ball.setVelocity({this->settings.ballSpeed, 0.0});
-
-    // increase counter
-    this->stats.gamesPlayed++;
-
-    // set gametime
-    this->game_time = this->settings.gameTime;
-    
-    // start timer if game is not infinite
-    if (!this->isGameInifnite()){
-        this->startGameTimer();
-        this->drawGameTime = true;
-    }
-    else{
-        this->drawGameTime = false;
-    }
-
-    // send start to uart
-    this->sendScoreUART("START");
-
-    // activate game
-    this->gameActive = true;
-
-    if (DEBUG) Serial.println(F("Game starting"));
-}
-
-void Game::stopGame(){
-    this->ball.setDir(false, false, true);
-    this->gameActive = false;
-    TIMSK1 &= ~(1 << OCIE1A); // don't compare timer interrupt anymore
-
-    // send end to uart
-    this->sendScoreUART("END");
-
-    // save data to eeprom
-    saveStatsEEPROM();
-    saveMatchEEPROM(this->p1_score, this->p2_score);
-
-    // reset players
-    p1.reset();
-    p2.reset();
-
-    if (DEBUG) Serial.println(F("Game stopping"));
-}
-
-void Game::sendScoreUART(const char* event){
-    Serial.print(event);
-    Serial.print(',');
-    Serial.print(this->p1_score);
-    Serial.print(',');
-    Serial.println(this->p2_score);
-}
-
 bool Game::update(){
     // update players
     this->p1.update();
@@ -167,13 +96,6 @@ bool Game::update(){
     return true;
 }
 
-void Game::roundReset(){
-    // reset ball pos and velocity
-    this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
-    this->ball.setVelocityY(0.0f);
-    if (DEBUG) Serial.println(F("round reset"));
-}
-
 void Game::draw(){
     // draw players
     p1.draw();
@@ -222,6 +144,76 @@ void Game::drawUI(){
     }
 }
 
+void Game::startGame(){
+    
+    // zero score
+    this->p1_score = 0;
+    this->p2_score = 0;
+
+    // zero ball position
+    this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
+    
+    // set player paddle heights
+    this->p1.setHeight(this->settings.paddleHeight);
+    this->p2.setHeight(this->settings.paddleHeight);
+
+    // get random direction for ball
+    uint8_t randomDir = random(0,2);
+    this->ball.setDir(randomDir == 1, false, false);
+
+    // set ball default velocity
+    this->ball.setVelocity({this->settings.ballSpeed, 0.0});
+
+    // increase counter
+    this->stats.gamesPlayed++;
+
+    // set gametime
+    this->game_time = this->settings.gameTime;
+    
+    // start timer if game is not infinite
+    if (!this->isGameInifnite()){
+        this->startGameTimer();
+        this->drawGameTime = true;
+    }
+    else{
+        this->drawGameTime = false;
+    }
+
+    // send start to uart
+    this->sendScoreUART("START");
+
+    // activate game
+    this->gameActive = true;
+
+    if (DEBUG) Serial.println(F("Game starting"));
+}
+
+void Game::stopGame(){
+    this->ball.setDir(false, false, true);
+    this->gameActive = false;
+    TIMSK1 &= ~(1 << OCIE1A); // don't compare timer interrupt anymore
+
+    // send end to uart
+    this->sendScoreUART("END");
+
+    // save data to eeprom
+    saveStatsEEPROM();
+    saveMatchEEPROM(this->p1_score, this->p2_score);
+
+    // reset players
+    p1.reset();
+    p2.reset();
+
+    if (DEBUG) Serial.println(F("Game stopping"));
+}
+
+void Game::roundReset(){
+    // reset ball pos and velocity
+    this->ball.setPos((SCREEN_WIDTH / 2) - (this->ball.getSize().x / 2), (SCREEN_HEIGHT / 2) - (this->ball.getSize().y / 2));
+    this->ball.setVelocityY(0.0f);
+    if (DEBUG) Serial.println(F("round reset"));
+}
+
 bool Game::checkCollision(Player p){
     // checks collisions between specified player and ball
     Hitbox paddle = p.getHitbox();
@@ -261,6 +253,16 @@ bool Game::checkCollision(Player p){
     return false;
 }
 
+void Game::sendScoreUART(const char* event){
+    Serial.print(event);
+    Serial.print(',');
+    Serial.print(this->p1_score);
+    Serial.print(',');
+    Serial.println(this->p2_score);
+}
+
+// timing
+// -------------------------------------------------
 void Game::gameTimerInitialization() {
     uint8_t old_sreg = SREG;
     cli();
@@ -286,11 +288,16 @@ void Game::startGameTimer() {
     SREG = old_sreg;
 }
 
-bool Game::isTimeUp(){ return timeUp; }
-void Game::setTimeUp(bool v) { this->timeUp = v; }
 void Game::decreaseGameTime() { this->game_time -= 1; }
+
+bool Game::isTimeUp(){ return timeUp; }
+
+void Game::setTimeUp(bool v) { this->timeUp = v; }
+
 int Game::getGameTime(){ return this->game_time; }
+
 bool Game::isGameInifnite(){ return this->settings.infiniteGame; }
+
 int Game::getWinner(){
     if (this->p1_score == this->p2_score){ return 0; }
     if (this->p1_score > this->p2_score){ return this->p1.getID(); }

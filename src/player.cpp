@@ -20,75 +20,65 @@ Player::Player(){
 
 Player::~Player(){}
 
-int Player::getPosX() { return this->pos.x; }
-int Player::getPosY() { return this->pos.y; }
-Hitbox Player::getHitbox() { return this->hitbox; }
-float Player::getVelocityF(){ return this->velocity; }
-void Player::setId(int id){ this->id = id; }
-int Player::getID(){ return this->id; }
-
+// setters
+// -------------------------------------------------
 void Player::setPosX(int x){
     this->pos.x = x;
     this->hitbox.x = this->pos.x;
 }
+
 void Player::setPosY(int y){
     this->pos.y = y;
     this->hitbox.y = this->pos.y;
 }
+
 bool Player::setWidth(int w){
     if (w <= 0) return false;
     this->paddleSize.x = w;
     this->hitbox.width = w;
     return true;
 }
+
 bool Player::setHeight(int h){
     if (h <= 0) return false;
     this->paddleSize.y = h;
     this->hitbox.height = h;
     return true;
 }
-void Player::draw(){ drawRectHB(display, this->hitbox, WHITE); }
 
-void Player::reset(){
-    // resets some player vars after a match
-    this->velocity = 0.0f;
-    for (int i = 0; i < velocitySampleCount; i++){ this->locationHistory[i] = 0.0f; }
-}
+void Player::setId(int id){ this->id = id; }
 
-void Player::calculateVelocity(float currentDistInverted){
-    // calculates approximated velocity fast without using timers
-   float oldest = this->locationHistory[this->velocitySampleCount - 1];
-   float raw = (currentDistInverted - oldest) / (float)(this->velocitySampleCount - 1);
+// getters
+// -------------------------------------------------
+int Player::getPosX() { return this->pos.x; }
 
-    // jitterfix
-    const float lim = 0.34f;
-    if (raw > -lim && raw < lim){
-        raw = 0.0f;
-    }
+int Player::getPosY() { return this->pos.y; }
 
-    this->velocity = raw;
-}
+float Player::getVelocityF(){ return this->velocity; }
 
-void Player::printLocationHistory(){
-    // debug purposes
-    Serial.print("LocationHistory[]: ");
-    for (int i = 0; i < this->velocitySampleCount; i++){
-        Serial.print(String(this->locationHistory[i]) + " | ");
-    }
-    Serial.println("");
-}
+Hitbox Player::getHitbox() { return this->hitbox; }
+
+int Player::getID(){ return this->id; }
 
 void Player::update(){
     bool error = this->updateMovement();
 
     if (error != 0){
-        // if (1) Serial.println("Player " + String(this->id) + " updateMovement() returned with id " + String(error));
+        if (DEBUG) Serial.println("Player " + String(this->id) + " updateMovement() returned with id " + String(error));
         // if (error == 3){ this->velocity = 0.0f; }
     }
 
     // update hitbox
     this->hitbox.x = this->pos.x;
     this->hitbox.y = this->pos.y;
+}
+
+void Player::draw(){ drawRectHB(display, this->hitbox, WHITE); }
+
+void Player::reset(){
+    // resets some player vars after a match
+    this->velocity = 0.0f;
+    for (int i = 0; i < velocitySampleCount; i++){ this->locationHistory[i] = 0.0f; }
 }
 
 int Player::updateMovement(){
@@ -142,4 +132,26 @@ int Player::updateMovement(){
     firstRound = false;
 
     return 0;
+}
+
+void Player::calculateVelocity(float currentDistInverted){
+    // calculates approximated velocity fast without using timers
+   float oldest = this->locationHistory[this->velocitySampleCount - 1];
+   float raw = (currentDistInverted - oldest) / (float)(this->velocitySampleCount - 1);
+
+    // jitterfix
+    const float lim = 0.34f;
+    if (raw > -lim && raw < lim){
+        raw = 0.0f;
+    }
+    this->velocity = raw;
+}
+
+void Player::printLocationHistory(){
+    // debug purposes
+    Serial.print("LocationHistory[]: ");
+    for (int i = 0; i < this->velocitySampleCount; i++){
+        Serial.print(String(this->locationHistory[i]) + " | ");
+    }
+    Serial.println("");
 }

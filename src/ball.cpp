@@ -13,6 +13,32 @@ Ball::Ball(){
 
 Ball::~Ball(){}
 
+// setters
+// -------------------------------------------------
+bool Ball::setPos(int x, int y){
+    // out of bounds check
+    if (x < 0 || x > SCREEN_WIDTH){ return false; }
+    if (y < 0 || y > SCREEN_HEIGHT){ return false; }
+    this->pos.x = x;
+    this->pos.y = y;
+    this->updateHitbox();
+    return true;
+}
+
+bool Ball::setSize(int w, int h){
+    if (w <= 0 || h <= 0) return false;
+    if (w != h){ Serial.println(F("[WARNING]: ball size is not uniform")); }
+    this->hitbox.width = w;
+    this->hitbox.height = h;
+    return true;
+}
+
+void Ball::setVelocity(Vector2 v){ this->velocity = v; }
+
+void Ball::setVelocityX(float vx){ this->velocity.x = vx; }
+
+void Ball::setVelocityY(float vy){ this->velocity.y = vy; }
+
 void Ball::setDir(bool right, bool up, bool stationary){
     this->dir.right = right;
     this->dir.up = up;
@@ -20,9 +46,16 @@ void Ball::setDir(bool right, bool up, bool stationary){
 }
 
 void Ball::setDirX(bool right){ this->dir.right = right; }
-void Ball::toggleDirX(){ this->dir.right = !this->dir.right; }
+
+// getters
+// -------------------------------------------------
+Vector2 Ball::getPos(){ return (Vector2){this->pos.x, this->pos.y}; }
+
+Vector2 Ball::getSize(){ return (Vector2){this->hitbox.width, this->hitbox.height}; }
+
+Vector2 Ball::getVelocity(){ return this->velocity; }
+
 Dir Ball::getDir(){ return this->dir; }
-void Ball::draw(){ drawRectHB(display, this->hitbox, WHITE); }
 
 bool Ball::update(){
     if (this->dir.stationary){
@@ -51,50 +84,18 @@ bool Ball::update(){
     return true;
 }
 
+void Ball::draw(){ drawRectHB(display, this->hitbox, WHITE); }
+
+void Ball::toggleDirX(){ this->dir.right = !this->dir.right; }
+
+void Ball::calculateVelocity(float playerVelocity, float xIncrement){
+    float lim = 4.0f;
+    this->velocity.y = (this->friction * playerVelocity);
+    this->velocity.y = constrain(this->velocity.y, -lim, lim);
+    this->velocity.x += xIncrement;
+}
+
 void Ball::updateHitbox(){
     this->hitbox.x = this->pos.x;
     this->hitbox.y = this->pos.y;
-}
-
-bool Ball::setSize(int w, int h){
-    if (w <= 0 || h <= 0) return false;
-    if (w != h){ Serial.println(F("[WARNING]: ball size is not uniform")); }
-    this->hitbox.width = w;
-    this->hitbox.height = h;
-    return true;
-}
-
-Vector2 Ball::getSize(){ return (Vector2){this->hitbox.width, this->hitbox.height}; }
-
-bool Ball::setPos(int x, int y){
-    // out of bounds check
-    if (x < 0 || x > SCREEN_WIDTH){ return false; }
-    if (y < 0 || y > SCREEN_HEIGHT){ return false; }
-    
-    this->pos.x = x;
-    this->pos.y = y;
-    this->updateHitbox();
-
-    return true;
-}
-
-Vector2 Ball::getPos(){ return (Vector2){this->pos.x, this->pos.y}; }
-
-void Ball::setVelocity(Vector2 v){ this->velocity = v; }
-void Ball::setVelocityX(float vx){ this->velocity.x = vx; }
-void Ball::setVelocityY(float vy){ this->velocity.y = vy; }
-Vector2 Ball::getVelocity(){ return this->velocity; }
-
-void Ball::calculateVelocity(float playerVelocity, float xIncrement){
-    if (playerVelocity == 0.0f){
-        this->velocity.y = 0.0f; //?
-        // return;
-    }
-    else{
-        float lim = 4.0f;
-        this->velocity.y = (this->friction * playerVelocity);
-        this->velocity.y = constrain(this->velocity.y, -lim, lim);
-    }
-
-    this->velocity.x += xIncrement;
 }

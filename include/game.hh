@@ -11,16 +11,14 @@ class Game{
         Player p2;
         int p1_score;
         int p2_score;
-        // int winScore = 25;  // game win score
         int playerOffset = 5;   // how much players are offset from the border
         
         Ball ball;
         int ballSize = 2;       // 2 = 2x2
         float ballCollisionSpeedIncrease = 0.1; // if gameSettings.increaseSpeed, this is how much ball speed increases when colliding with a player
-        bool drawGameTime = true;
+        bool drawGameTime = true;       // draws the remaining game time to the screen
 
-        volatile int game_time;     // seconds (set in the constructor, based on the value in settings)
-        static const int defaultGameTime = 60;
+        volatile int game_time;         // seconds (set in the constructor, based on the value in settings)
         volatile bool timeUp = false;   // is gametime reached
     
     public:
@@ -31,7 +29,7 @@ class Game{
             bool increaseSpeed = true;  // ball increases velocity.x with every player collision (velocity does NOT reset between rounds (goals). It does reset between games)
             bool enableAudio = false;   // enables buzzer
             bool drawScore = false;     // draws score to the screen
-            int gameTime = defaultGameTime; // game time
+            int gameTime = 60;          // game time (default game time = 60s)
             int paddleHeight = 16;      // default value = 16
             bool enableEasterEgg = false;
             bool infiniteGame = false;
@@ -46,7 +44,7 @@ class Game{
         };
         gameStats stats = {0};
 
-        bool enableMenuBall = true;
+        bool enableMenuBall = true;     // bouncy ball over the menu
         bool gameActive = false;
         bool askToResetStats = false;
         bool settingsLoaded = false;    // have settings been loaded succesfully from eeprom?
@@ -60,17 +58,16 @@ class Game{
         bool update();
         void draw();
         void drawUI();
-        bool checkCollision(Player p);
         void startGame();
         void stopGame();
         void roundReset();
+        bool checkCollision(Player p);
         void sendScoreUART(const char* event);
 
         // timing
         void gameTimerInitialization();
         void startGameTimer();
-        // void addToGameTime(int v);
-        void decreaseGameTime();    // decrease game_time by 1
+        void decreaseGameTime();    // decrease game_time by 1s
         bool isTimeUp();
         void setTimeUp(bool v);
         int getGameTime();

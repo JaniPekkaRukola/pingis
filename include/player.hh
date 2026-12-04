@@ -33,9 +33,9 @@ class Player{
         // setters
         void setPosX(int x);
         void setPosY(int y);
-        void setId(int id);
         bool setWidth(int w);
         bool setHeight(int h);
+        void setId(int id);
 
         // getters
         int getPosX();

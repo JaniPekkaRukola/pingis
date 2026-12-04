@@ -11,10 +11,10 @@
 #define BLACK SSD1306_BLACK
 #define ALLOWSTATSRESET true // can stats be reset from eeprom during an error. This should be false if stats are actually important
 
-// drawrect macro
+// Drawrect macro
 #define drawRectHB(display, hitbox, c) display.drawRect((hitbox).x, (hitbox).y, (hitbox).width, (hitbox).height, (c))
 
-// extern
+// Extern
 extern const unsigned long DEBOUNCE_DELAY;
 
 // Structs
@@ -50,10 +50,10 @@ enum guiState {
     guiSettings,    // settings
     guiStats,       // stats from eeprom
     guiGameOver,    // game over screen
-    guiMax          // not used
+    guiMax          // not used :)
 };
 
-// variables
+// Variables
 // -------------------------------------------------
 
 const Vector2 charSize_1 = {6, 8};   // display's character size in pixels (when text size 1);
@@ -96,6 +96,5 @@ inline bool buttonPressCheck(uint8_t button, volatile bool &buttonPressed, volat
         buttonPressed = false;
         return ((PINE & (button)) == 0);
     }
-
     return false;
 }
